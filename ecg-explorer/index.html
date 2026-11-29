@@ -1684,6 +1684,41 @@
     .sr-chip { white-space: normal; text-align: left; max-width: 100%; height: auto; line-height: 1.3; }
     .sr-chips { min-width: 0; }
     .sr-skip { margin: 8px 0 0; }
+
+    /* ===== v15 reading view ===== */
+    .pin-tools { display: none; gap: 6px; padding: 4px 0 6px; }
+    .rx-viewer.reading .pin-tools { display: flex; }
+    .pin-tools .btn { min-height: 34px; font-size: 13px; padding: 4px 10px; }
+    .rx-figs.zoom2 { overflow-x: auto; }
+    .rx-figs.zoom2 .rx-fig { width: 230%; max-width: none; }
+    .sr-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 8px; }
+    .sr-tabs::-webkit-scrollbar { display: none; }
+    .sr-tab { flex: none; min-height: 38px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-muted); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+    .sr-tab.active { border-color: var(--primary); color: var(--text); box-shadow: inset 0 0 0 1px var(--primary); }
+    .sr-tab.has b { color: var(--primary); }
+    .sr-summary { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin: 0 0 8px; font-size: 13.5px; }
+    .sr-pill { border: 1px solid var(--primary); color: var(--primary); border-radius: 999px; padding: 2px 9px; font-size: 12.5px; }
+    .sr-hide { display: none !important; }
+    .sr-panel details.sr-group > summary { display: none; }
+    .sr-stepnav { display: flex; justify-content: space-between; gap: 8px; margin: 8px 0; }
+    @media (max-width: 720px) {
+      /* the ECG stays on screen while you answer */
+      .rx-viewer.reading:not(.unpinned) .rx-figs { position: sticky; top: calc(var(--topbar-h, 52px) + var(--subnav-h, 50px)); z-index: 40;
+        background: var(--bg-elev, var(--bg-card)); max-height: 36vh; overflow-y: auto; padding-bottom: 4px; box-shadow: 0 8px 14px -10px rgba(0,0,0,.5); }
+      .rx-viewer.reading:not(.unpinned) .rx-figs .rx-fig figcaption { display: none; }
+    }
+    /* phone turned sideways: ECG left, answers right */
+    @media (orientation: landscape) and (max-height: 520px) {
+      .rx-viewer.reading { display: grid; grid-template-columns: 58% 1fr; column-gap: 10px; align-items: start; }
+      .rx-viewer.reading > * { grid-column: 1 / -1; }
+      .rx-viewer.reading > .rx-figs { grid-column: 1; position: sticky; top: 4px; max-height: calc(100dvh - 20px); overflow: auto; }
+      .rx-viewer.reading > .rx-work { grid-column: 2; grid-row: span 3; }
+      .rx-viewer.reading > .rx-vignette { grid-column: 2; }
+    }
+    @media (max-width: 720px) {
+      .rx-viewer.reading:not(.unpinned) .sr-tabs { position: sticky; z-index: 39; background: var(--bg-elev, var(--bg-card)); padding-top: 6px;
+        top: calc(var(--topbar-h, 52px) + var(--subnav-h, 50px) + var(--pin-h, 0px)); }
+    }
   </style>
 </head>
 <body>
@@ -4197,6 +4232,23 @@
     // =========================================================================
     const STRIP_MS = 5000;       // Max 5.0 seconds across screen (25 big boxes at 25mm/s)
     const SAMPLE_MS = 4;         // 250 Hz (4 ms per sample)
+    // v15 realism: breathing (~13/min) gently modulates sinus rate and beat height; AF f-waves are 5–9 Hz,
+    // irregular and non-repeating; an optional "real monitor" adds baseline wander and muscle noise
+    const RESP_MS = 4600;
+    const respPhase = (sample) => Math.sin(2 * Math.PI * sample * SAMPLE_MS / RESP_MS);
+    const afWave = (s, ph) => {
+      const env = 0.6 + 0.4 * Math.sin(s * 0.0113 + ph) * Math.sin(s * 0.0071 + 1.3 * ph);
+      return env * (Math.sin(s * 0.151 + ph) * 0.5 + Math.sin(s * 0.197 + 2.1 + ph) * 0.33 + Math.sin(s * 0.233 + 4.2) * 0.22 + Math.sin(s * 0.173 + 0.7 * ph) * 0.25);
+    };
+    let monitorNoise = false;
+    try { monitorNoise = localStorage.getItem('ecgStudio.monitorNoise') === '1'; } catch (e) {}
+    const noiseAt = (s, lead) => 0.07 * Math.sin(2 * Math.PI * s * SAMPLE_MS / 3900 + lead) + 0.03 * Math.sin(2 * Math.PI * s * SAMPLE_MS / 1700 + 2 * lead)
+      + (Math.sin(s * 12.9898 + lead * 78.233) * 43758.5453 % 1) * 0.022;
+    // steady sinus rhythms get normal breathing-related variation (fixed patterns such as blocks or bigeminy keep theirs)
+    const HRV_SET = new Set(['nsr', 'sinus_brady', 'sinus_tach', 'avb1', 'wpw_sinus', 'rbbb', 'lbbb', 'stemi', 'wellens', 'hyperk', 'hypok', 'hypoca',
+      'hyperca', 'pe_s1q3t3', 'hypothermia', 'cerebral_t', 'digoxin', 'pericarditis', 'early_repol', 'lvh', 'post_stemi', 'dewinter', 'brugada',
+      'hyperacute_t', 'left_main_avr', 'tca_tox', 'arvc', 'hocm', 'rvh', 'sgarbossa_stemi', 'lafb', 'bifascicular', 'lqt_sinus', 'lead_reversal']);
+    const hrvAmp = (id) => id === 'sinus_tach' || id === 'tca_tox' || id === 'pe_s1q3t3' ? 0.012 : id === 'sinus_brady' || id === 'hypothermia' || id === 'cerebral_t' ? 0.045 : 0.03;
     const N_DISP = STRIP_MS / SAMPLE_MS; // 1250 samples
     let activeStripMs = STRIP_MS;
     let activeNDisp = N_DISP;
@@ -4470,7 +4522,7 @@
           streamBeep[sample % streamLen] = 2;
         } else {
           qtPivot = WIDE_PIVOTS[kind] || QT_PIVOT;
-          ampScaleG = opts.scale || 1;
+          ampScaleG = (opts.scale || 1) * (1 + 0.04 * respPhase(sample));
           stampVentricularComplexRaw(sample, kind, opts);
         }
       } finally {
@@ -5053,8 +5105,8 @@
           while (generatedUpToSample < targetSample) {
             generatedUpToSample++;
             const s = generatedUpToSample;
-            streamII[s % streamLen] += Math.sin(s * 0.31) * 0.045 + Math.sin(s * 0.59) * 0.03;
-            streamV1[s % streamLen] += Math.cos(s * 0.37) * 0.05 + Math.sin(s * 0.71) * 0.03;
+            streamII[s % streamLen] += afWave(s, 0) * 0.055;
+            streamV1[s % streamLen] += afWave(s, 1.7) * 0.07;
           }
           pushVizEvent(currentSample, 200, 'afib_blocked', {});
           return;
@@ -5113,8 +5165,8 @@
         while (generatedUpToSample < targetSample) {
           generatedUpToSample++;
           const s = generatedUpToSample;
-          streamII[s % streamLen] += Math.sin(s * 0.33) * 0.04 + Math.sin(s * 0.61) * 0.025;
-          streamV1[s % streamLen] += Math.cos(s * 0.39) * 0.045 + Math.sin(s * 0.72) * 0.025;
+          streamII[s % streamLen] += afWave(s, 0) * 0.05;
+          streamV1[s % streamLen] += afWave(s, 1.7) * 0.065;
         }
         while (nextVentSample < targetSample) {
           stampVentricularComplex(nextVentSample, effectiveId === 'afib_lbbb' ? 'lbbb' : 'narrow');
@@ -5173,8 +5225,8 @@
         while (generatedUpToSample < targetSample) {
           generatedUpToSample++;
           const s = generatedUpToSample;
-          streamII[s % streamLen] += Math.sin(s * 0.36) * 0.045;
-          streamV1[s % streamLen] += Math.cos(s * 0.42) * 0.045;
+          streamII[s % streamLen] += afWave(s, 0.4) * 0.05;
+          streamV1[s % streamLen] += afWave(s, 2.2) * 0.055;
         }
         while (nextVentSample < targetSample) {
           const w = [1.0, 0.85, 1.1, 0.35, 0.95, 0.70, 1.05, 0.55][afibIdx % 8];
@@ -5708,6 +5760,10 @@
           if (beatCounter % 2 === 0) setAnn(nextVentSample - 40, 'Inv P in I', '#f59e0b');
         }
 
+        if (HRV_SET.has(effectiveId)) {
+          const jit = (((beatCounter * 9301 + 49297) % 233280) / 233280 - 0.5) * 0.012;
+          rrMs = Math.round(rrMs * (1 + hrvAmp(effectiveId) * respPhase(nextVentSample) + jit));
+        }
         pushVizEvent(nextVentSample - Math.round(prMs / SAMPLE_MS), rrMs, vizKind, { prMs, ...opts });
         beatCounter++;
         nextVentSample += Math.round(rrMs / SAMPLE_MS);
@@ -5732,7 +5788,7 @@
       V1: vnorm([-0.42, 0.1, 0.9]), V2: vnorm([-0.1, 0.1, 1]), V3: vnorm([0.3, 0.15, 0.95]),
       V4: vnorm([0.55, 0.2, 0.8]), V5: vnorm([0.85, 0.2, 0.45]), V6: vnorm([1, 0.15, 0.05])
     };
-    const LEAD_GAIN = { I: 1, II: 1, III: 1, aVR: 1, aVL: 1, aVF: 1, V1: 1, V2: 1.5, V3: 1.5, V4: 1.4, V5: 1.2, V6: 1 };
+    const LEAD_GAIN = { I: 1, II: 1, III: 1, aVR: 0.866, aVL: 0.866, aVF: 0.866, V1: 1, V2: 1.5, V3: 1.5, V4: 1.4, V5: 1.2, V6: 1 };
 
     // Component helpers: o = offset (samples from R / P centre), sl/sr = left/right sigma (ms), a = amplitude (mV), d = direction
     const C = (o, sl, sr, a, d) => ({ o, sl, sr, a, d: vnorm(d) });
@@ -5880,7 +5936,7 @@
             const v = u < 0.22 ? 0.10 - (u / 0.22) * 0.34 : -0.24 + ((u - 0.22) / 0.78) * 0.34;
             const s = ev.s + i - offset;
             if (s < 0 || s >= nSamples) continue;
-            LEADS12.forEach(l => { out[l][s] += v * project({ d: dir }, l) / LEAD_GAIN[l] * (l.startsWith('V') ? 1.2 : 1); });
+            LEADS12.forEach(l => { out[l][s] += v * project({ d: dir }, l) / (l.startsWith('V') ? LEAD_GAIN[l] : 1) * (l.startsWith('V') ? 1.2 : 1); });
           }
         }
       });
@@ -5892,7 +5948,7 @@
           const pA = project({ d: base === 'vf' ? vA : fA }, l), pB = project({ d: base === 'vf' ? vB : fB }, l);
           for (let s = 0; s < nSamples; s++) {
             const g = s + offset;
-            if (base === 'af') out[l][s] += pA * (Math.sin(g * 0.33) * 0.045 + Math.sin(g * 0.61 + 1) * 0.025) + pB * Math.sin(g * 0.47 + 2) * 0.02;
+            if (base === 'af') out[l][s] += pA * afWave(g, 0) * 0.055 + pB * afWave(g, 2.3) * 0.03;
             else if (base === 'vf') out[l][s] += pA * (Math.sin(g * 0.14) * 0.3 + Math.sin(g * 0.23 + 1.1) * 0.22) + pB * (Math.cos(g * 0.16 + 0.5) * 0.26 + Math.sin(g * 0.37) * 0.14);
             else out[l][s] += Math.sin(g * 0.95 + li * 1.7) * 0.02 + Math.sin(g * 1.43 + li * 0.9) * 0.015;
           }
@@ -6872,8 +6928,8 @@
             currentSample++;
             const sIdx = currentSample % streamLen;
             if (streamBeep[sIdx] > 0) playQrsBeep(streamBeep[sIdx]);
-            dispII[penIdx] = streamII[sIdx];
-            dispV1[penIdx] = streamV1[sIdx];
+            dispII[penIdx] = streamII[sIdx] + (monitorNoise ? noiseAt(currentSample, 0) : 0);
+            dispV1[penIdx] = streamV1[sIdx] + (monitorNoise ? noiseAt(currentSample, 1.3) : 0);
             dispAnn[penIdx] = streamAnn[sIdx];
 
             // Wipe gap ahead on display buffer
@@ -12164,6 +12220,75 @@ const EXTEND = [
     });
 
     // =========================================================================
+    // v15 READING VIEW — the ECG stays pinned while you answer; the answer is a few short steps
+    // (Rhythm → Axis → Conduction → … → Check) instead of one long scroll; sideways = side by side
+    // =========================================================================
+    const srStepOf = {};   // case id → open step
+    const _v15RenderCaseViewer = renderCaseViewer;
+    renderCaseViewer = function (id) {
+      _v15RenderCaseViewer(id);
+      const c = RCASE_BY_ID[id];
+      const root = document.getElementById('casesRoot');
+      const viewer = root && root.querySelector('.rx-viewer');
+      const panel = root && root.querySelector('.sr-panel');
+      if (!c || c.steps || !viewer || !panel) return;
+      const answer = document.getElementById('rxAnswer');
+      const reading = () => answer && answer.hidden;
+      viewer.classList.toggle('reading', reading());
+      // once the answer shows, the ECG scrolls normally again (the floating ECG button takes over)
+      if (answer) new MutationObserver(() => { viewer.classList.toggle('reading', reading()); }).observe(answer, { attributes: true, attributeFilter: ['hidden'] });
+      // pinned ECG tools: 2× zoom in place (scroll sideways), full screen, unpin
+      const figs = viewer.querySelector('.rx-figs');
+      if (figs && !viewer.querySelector('.pin-tools')) {
+        figs.insertAdjacentHTML('afterbegin', `<div class="pin-tools"><button class="btn" type="button" data-pin="zoom">2× zoom</button><button class="btn" type="button" data-pin="full">Full screen</button><button class="btn" type="button" data-pin="unpin">Unpin</button></div>`);
+        figs.querySelector('[data-pin="zoom"]').onclick = (e) => { figs.classList.toggle('zoom2'); e.currentTarget.textContent = figs.classList.contains('zoom2') ? '1× fit' : '2× zoom'; };
+        figs.querySelector('[data-pin="full"]').onclick = () => { const img = figs.querySelector('img[data-zoom]'); if (img) openZoom(img.dataset.zoom, img.dataset.cap); };
+        figs.querySelector('[data-pin="unpin"]').onclick = (e) => { viewer.classList.toggle('unpinned'); e.currentTarget.textContent = viewer.classList.contains('unpinned') ? 'Pin' : 'Unpin'; };
+      }
+      // the structured read becomes steps
+      const panes = [];
+      panel.querySelectorAll('.sr-row').forEach(r => panes.push({ el: r, label: r.querySelector('.sr-h').textContent.trim(), key: r.querySelector('[data-sr-r]') ? 'r' : 'a' }));
+      panel.querySelectorAll('details.sr-group').forEach(d => { d.open = true; panes.push({ el: d, label: d.querySelector('summary').textContent.trim(), key: 'g' }); });
+      if (!panes.length || panel.querySelector('.sr-tabs')) return;
+      const tabs = document.createElement('div');
+      tabs.className = 'sr-tabs'; tabs.setAttribute('role', 'tablist');
+      const summary = document.createElement('div');
+      summary.className = 'sr-summary';
+      panes[0].el.parentNode.insertBefore(tabs, panes[0].el);
+      tabs.after(summary);
+      const foot = document.createElement('div');
+      foot.className = 'sr-stepnav';
+      foot.innerHTML = '<button class="btn" type="button" data-step="-1">← Back</button><button class="btn" type="button" data-step="1">Next →</button>';
+      panes[panes.length - 1].el.after(foot);
+      if (figs && window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty('--pin-h', figs.offsetHeight + 'px')).observe(figs);
+      // after switching step, bring the step's top into view just under the pinned ECG + tabs
+      const toStepTop = () => {
+        const line = tabs.getBoundingClientRect().bottom + 4;
+        const top = summary.getBoundingClientRect().top;
+        if (top < line - 2) window.scrollTo(0, window.scrollY + top - line);
+      };
+      const d = srDraft[id] = srDraft[id] || { f: [] };
+      const countIn = (p) => p.key === 'r' ? (d.r ? 1 : 0) : p.key === 'a' ? (d.a ? 1 : 0) : [...p.el.querySelectorAll('[data-sr-f]')].filter(b => d.f.includes(b.dataset.srF)).length;
+      const show = (k) => {
+        k = Math.max(0, Math.min(panes.length - 1, k)); srStepOf[id] = k;
+        panes.forEach((p, i) => p.el.classList.toggle('sr-hide', i !== k));
+        tabs.querySelectorAll('button').forEach((b, i) => { b.classList.toggle('active', i === k); b.setAttribute('aria-selected', i === k); });
+        foot.querySelector('[data-step="-1"]').disabled = k === 0;
+        const nx = foot.querySelector('[data-step="1"]'); nx.hidden = k === panes.length - 1;
+      };
+      const refresh = () => {
+        tabs.innerHTML = panes.map((p, i) => { const n = countIn(p); return `<button type="button" role="tab" class="sr-tab ${n ? 'has' : ''}" data-tab="${i}">${esc(p.label.replace(' & ', ' & '))}${n ? ` <b>${p.key === 'g' ? n : '✓'}</b>` : ''}</button>`; }).join('');
+        tabs.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { show(+b.dataset.tab); toStepTop(); });
+        const parts = [d.r && RNAME[d.r], d.a && ANAME[d.a] + ' axis', ...d.f.map(f => FNAME[f])].filter(Boolean);
+        summary.innerHTML = parts.length ? `<span class="rx-label">Your read</span> ${parts.map(x => `<span class="sr-pill">${esc(x)}</span>`).join('')}` : '<span class="muted">Tap what you see in each step — or just pick what you\'re sure of and Check.</span>';
+        show(srStepOf[id] || 0);
+      };
+      panel.addEventListener('click', (e) => { if (e.target.closest('[data-sr-r],[data-sr-a],[data-sr-f]')) setTimeout(refresh, 0); });
+      foot.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { show((srStepOf[id] || 0) + +b.dataset.step); refresh(); toStepTop(); });
+      refresh();
+    };
+
+    // =========================================================================
     // v8 PHONE APP — install prompt + "save everything for offline"
     // sw.js caches the app shell; ECG images are cached when viewed, or all at once here.
     // =========================================================================
@@ -12520,7 +12645,7 @@ const EXTEND = [
       renderNav();
       setRoute(modeRoute(mode));
       updateBack();
-      setTimeout(updateFab, 0);
+      setTimeout(() => { updateFab(); syncTopbarH(); }, 0);
     };
     const _v9OpenCase = openCase;
     openCase = function (id) {
@@ -12707,6 +12832,8 @@ const EXTEND = [
     function syncTopbarH() {
       const tb = document.querySelector('.topbar');
       if (tb) document.documentElement.style.setProperty('--topbar-h', tb.offsetHeight + 'px');
+      const sn = document.getElementById('subNav');
+      document.documentElement.style.setProperty('--subnav-h', (sn && !sn.hidden ? sn.offsetHeight : 0) + 'px');
     }
     window.addEventListener('resize', syncTopbarH);
 
@@ -12840,6 +12967,15 @@ const EXTEND = [
     renderSettings = function () {
       _v14RenderSettings();
       const host = document.getElementById('settingsRoot');
+      if (host && !host.querySelector('#monNoise')) {
+        host.insertAdjacentHTML('beforeend', `<div class="panel set-card"><h3>Live strips</h3><p class="muted">Real monitors show baseline wander and muscle noise. Practise reading through it, or keep the strips clean while learning.</p>
+          <div class="seg-choice" id="monNoise"><button class="btn ${!monitorNoise ? 'btn-primary' : ''}" type="button" data-mon="0">Clean</button><button class="btn ${monitorNoise ? 'btn-primary' : ''}" type="button" data-mon="1">Real monitor</button></div></div>`);
+        host.querySelectorAll('[data-mon]').forEach(b => b.onclick = () => {
+          monitorNoise = b.dataset.mon === '1';
+          try { localStorage.setItem('ecgStudio.monitorNoise', monitorNoise ? '1' : '0'); } catch (e) {}
+          host.querySelectorAll('[data-mon]').forEach(x => x.classList.toggle('btn-primary', x === b));
+        });
+      }
       if (host && !host.querySelector('#wlAgain')) {
         host.insertAdjacentHTML('beforeend', '<div class="panel set-card"><h3>Getting started</h3><p class="muted">A three-screen tour of the app and its five tabs.</p><button class="btn" type="button" id="wlAgain">Show the welcome again</button></div>');
         document.getElementById('wlAgain').onclick = showWelcome;

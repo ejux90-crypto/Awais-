@@ -18,6 +18,76 @@ OUT = ROOT / "index.html"  # open directly; needs the ecgs/ folder beside it for
 DATA = SRC / "data"
 
 
+# --------------------------------------------------------------------------
+# 1b. Waveform-engine realism (v15) — exact-match patches, like the content fixes
+# --------------------------------------------------------------------------
+ENGINE_FIXES = [
+    ("realism helpers",
+     "    const SAMPLE_MS = 4;         // 250 Hz (4 ms per sample)",
+     """    const SAMPLE_MS = 4;         // 250 Hz (4 ms per sample)
+    // v15 realism: breathing (~13/min) gently modulates sinus rate and beat height; AF f-waves are 5–9 Hz,
+    // irregular and non-repeating; an optional "real monitor" adds baseline wander and muscle noise
+    const RESP_MS = 4600;
+    const respPhase = (sample) => Math.sin(2 * Math.PI * sample * SAMPLE_MS / RESP_MS);
+    const afWave = (s, ph) => {
+      const env = 0.6 + 0.4 * Math.sin(s * 0.0113 + ph) * Math.sin(s * 0.0071 + 1.3 * ph);
+      return env * (Math.sin(s * 0.151 + ph) * 0.5 + Math.sin(s * 0.197 + 2.1 + ph) * 0.33 + Math.sin(s * 0.233 + 4.2) * 0.22 + Math.sin(s * 0.173 + 0.7 * ph) * 0.25);
+    };
+    let monitorNoise = false;
+    try { monitorNoise = localStorage.getItem('ecgStudio.monitorNoise') === '1'; } catch (e) {}
+    const noiseAt = (s, lead) => 0.07 * Math.sin(2 * Math.PI * s * SAMPLE_MS / 3900 + lead) + 0.03 * Math.sin(2 * Math.PI * s * SAMPLE_MS / 1700 + 2 * lead)
+      + (Math.sin(s * 12.9898 + lead * 78.233) * 43758.5453 % 1) * 0.022;
+    // steady sinus rhythms get normal breathing-related variation (fixed patterns such as blocks or bigeminy keep theirs)
+    const HRV_SET = new Set(['nsr', 'sinus_brady', 'sinus_tach', 'avb1', 'wpw_sinus', 'rbbb', 'lbbb', 'stemi', 'wellens', 'hyperk', 'hypok', 'hypoca',
+      'hyperca', 'pe_s1q3t3', 'hypothermia', 'cerebral_t', 'digoxin', 'pericarditis', 'early_repol', 'lvh', 'post_stemi', 'dewinter', 'brugada',
+      'hyperacute_t', 'left_main_avr', 'tca_tox', 'arvc', 'hocm', 'rvh', 'sgarbossa_stemi', 'lafb', 'bifascicular', 'lqt_sinus', 'lead_reversal']);
+    const hrvAmp = (id) => id === 'sinus_tach' || id === 'tca_tox' || id === 'pe_s1q3t3' ? 0.012 : id === 'sinus_brady' || id === 'hypothermia' || id === 'cerebral_t' ? 0.045 : 0.03;"""),
+    ("sinus variation with breathing",
+     """        pushVizEvent(nextVentSample - Math.round(prMs / SAMPLE_MS), rrMs, vizKind, { prMs, ...opts });
+        beatCounter++;
+        nextVentSample += Math.round(rrMs / SAMPLE_MS);""",
+     """        if (HRV_SET.has(effectiveId)) {
+          const jit = (((beatCounter * 9301 + 49297) % 233280) / 233280 - 0.5) * 0.012;
+          rrMs = Math.round(rrMs * (1 + hrvAmp(effectiveId) * respPhase(nextVentSample) + jit));
+        }
+        pushVizEvent(nextVentSample - Math.round(prMs / SAMPLE_MS), rrMs, vizKind, { prMs, ...opts });
+        beatCounter++;
+        nextVentSample += Math.round(rrMs / SAMPLE_MS);"""),
+    ("beat height varies with breathing",
+     "          ampScaleG = opts.scale || 1;\n          stampVentricularComplexRaw(sample, kind, opts);",
+     "          ampScaleG = (opts.scale || 1) * (1 + 0.04 * respPhase(sample));\n          stampVentricularComplexRaw(sample, kind, opts);"),
+    ("augmented limb leads at true size (aVR = -(I + II) / 2)",
+     "const LEAD_GAIN = { I: 1, II: 1, III: 1, aVR: 1, aVL: 1, aVF: 1,",
+     "const LEAD_GAIN = { I: 1, II: 1, III: 1, aVR: 0.866, aVL: 0.866, aVF: 0.866,"),
+    ("flutter keeps augmented-lead size",
+     "out[l][s] += v * project({ d: dir }, l) / LEAD_GAIN[l] * (l.startsWith('V') ? 1.2 : 1);",
+     "out[l][s] += v * project({ d: dir }, l) / (l.startsWith('V') ? LEAD_GAIN[l] : 1) * (l.startsWith('V') ? 1.2 : 1);"),
+    ("12-lead AF f-waves",
+     "if (base === 'af') out[l][s] += pA * (Math.sin(g * 0.33) * 0.045 + Math.sin(g * 0.61 + 1) * 0.025) + pB * Math.sin(g * 0.47 + 2) * 0.02;",
+     "if (base === 'af') out[l][s] += pA * afWave(g, 0) * 0.055 + pB * afWave(g, 2.3) * 0.03;"),
+    ("live AF f-waves",
+     """          streamII[s % streamLen] += Math.sin(s * 0.33) * 0.04 + Math.sin(s * 0.61) * 0.025;
+          streamV1[s % streamLen] += Math.cos(s * 0.39) * 0.045 + Math.sin(s * 0.72) * 0.025;""",
+     """          streamII[s % streamLen] += afWave(s, 0) * 0.05;
+          streamV1[s % streamLen] += afWave(s, 1.7) * 0.065;"""),
+    ("live AF f-waves (adenosine unmasking)",
+     """            streamII[s % streamLen] += Math.sin(s * 0.31) * 0.045 + Math.sin(s * 0.59) * 0.03;
+            streamV1[s % streamLen] += Math.cos(s * 0.37) * 0.05 + Math.sin(s * 0.71) * 0.03;""",
+     """            streamII[s % streamLen] += afWave(s, 0) * 0.055;
+            streamV1[s % streamLen] += afWave(s, 1.7) * 0.07;"""),
+    ("live pre-excited AF f-waves",
+     """          streamII[s % streamLen] += Math.sin(s * 0.36) * 0.045;
+          streamV1[s % streamLen] += Math.cos(s * 0.42) * 0.045;""",
+     """          streamII[s % streamLen] += afWave(s, 0.4) * 0.05;
+          streamV1[s % streamLen] += afWave(s, 2.2) * 0.055;"""),
+    ("optional real-monitor noise on the live strip",
+     """            dispII[penIdx] = streamII[sIdx];
+            dispV1[penIdx] = streamV1[sIdx];""",
+     """            dispII[penIdx] = streamII[sIdx] + (monitorNoise ? noiseAt(currentSample, 0) : 0);
+            dispV1[penIdx] = streamV1[sIdx] + (monitorNoise ? noiseAt(currentSample, 1.3) : 0);"""),
+]
+
+
 def patch(html, old, new, label, count=1):
     n = html.count(old)
     if n != count:
@@ -302,6 +372,8 @@ def build():
     html = (SRC / "v5_base.html").read_text(encoding="utf-8")
 
     for label, old, new in CONTENT_FIXES:
+        html = patch(html, old, new, label)
+    for label, old, new in ENGINE_FIXES:
         html = patch(html, old, new, label)
 
     # Header / branding

@@ -248,7 +248,7 @@
       renderNav();
       setRoute(modeRoute(mode));
       updateBack();
-      setTimeout(updateFab, 0);
+      setTimeout(() => { updateFab(); syncTopbarH(); }, 0);
     };
     const _v9OpenCase = openCase;
     openCase = function (id) {
@@ -435,6 +435,8 @@
     function syncTopbarH() {
       const tb = document.querySelector('.topbar');
       if (tb) document.documentElement.style.setProperty('--topbar-h', tb.offsetHeight + 'px');
+      const sn = document.getElementById('subNav');
+      document.documentElement.style.setProperty('--subnav-h', (sn && !sn.hidden ? sn.offsetHeight : 0) + 'px');
     }
     window.addEventListener('resize', syncTopbarH);
 
@@ -568,6 +570,15 @@
     renderSettings = function () {
       _v14RenderSettings();
       const host = document.getElementById('settingsRoot');
+      if (host && !host.querySelector('#monNoise')) {
+        host.insertAdjacentHTML('beforeend', `<div class="panel set-card"><h3>Live strips</h3><p class="muted">Real monitors show baseline wander and muscle noise. Practise reading through it, or keep the strips clean while learning.</p>
+          <div class="seg-choice" id="monNoise"><button class="btn ${!monitorNoise ? 'btn-primary' : ''}" type="button" data-mon="0">Clean</button><button class="btn ${monitorNoise ? 'btn-primary' : ''}" type="button" data-mon="1">Real monitor</button></div></div>`);
+        host.querySelectorAll('[data-mon]').forEach(b => b.onclick = () => {
+          monitorNoise = b.dataset.mon === '1';
+          try { localStorage.setItem('ecgStudio.monitorNoise', monitorNoise ? '1' : '0'); } catch (e) {}
+          host.querySelectorAll('[data-mon]').forEach(x => x.classList.toggle('btn-primary', x === b));
+        });
+      }
       if (host && !host.querySelector('#wlAgain')) {
         host.insertAdjacentHTML('beforeend', '<div class="panel set-card"><h3>Getting started</h3><p class="muted">A three-screen tour of the app and its five tabs.</p><button class="btn" type="button" id="wlAgain">Show the welcome again</button></div>');
         document.getElementById('wlAgain').onclick = showWelcome;

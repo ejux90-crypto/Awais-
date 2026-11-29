@@ -305,3 +305,38 @@
     .sr-chip { white-space: normal; text-align: left; max-width: 100%; height: auto; line-height: 1.3; }
     .sr-chips { min-width: 0; }
     .sr-skip { margin: 8px 0 0; }
+
+    /* ===== v15 reading view ===== */
+    .pin-tools { display: none; gap: 6px; padding: 4px 0 6px; }
+    .rx-viewer.reading .pin-tools { display: flex; }
+    .pin-tools .btn { min-height: 34px; font-size: 13px; padding: 4px 10px; }
+    .rx-figs.zoom2 { overflow-x: auto; }
+    .rx-figs.zoom2 .rx-fig { width: 230%; max-width: none; }
+    .sr-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 8px; }
+    .sr-tabs::-webkit-scrollbar { display: none; }
+    .sr-tab { flex: none; min-height: 38px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-muted); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+    .sr-tab.active { border-color: var(--primary); color: var(--text); box-shadow: inset 0 0 0 1px var(--primary); }
+    .sr-tab.has b { color: var(--primary); }
+    .sr-summary { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin: 0 0 8px; font-size: 13.5px; }
+    .sr-pill { border: 1px solid var(--primary); color: var(--primary); border-radius: 999px; padding: 2px 9px; font-size: 12.5px; }
+    .sr-hide { display: none !important; }
+    .sr-panel details.sr-group > summary { display: none; }
+    .sr-stepnav { display: flex; justify-content: space-between; gap: 8px; margin: 8px 0; }
+    @media (max-width: 720px) {
+      /* the ECG stays on screen while you answer */
+      .rx-viewer.reading:not(.unpinned) .rx-figs { position: sticky; top: calc(var(--topbar-h, 52px) + var(--subnav-h, 50px)); z-index: 40;
+        background: var(--bg-elev, var(--bg-card)); max-height: 36vh; overflow-y: auto; padding-bottom: 4px; box-shadow: 0 8px 14px -10px rgba(0,0,0,.5); }
+      .rx-viewer.reading:not(.unpinned) .rx-figs .rx-fig figcaption { display: none; }
+    }
+    /* phone turned sideways: ECG left, answers right */
+    @media (orientation: landscape) and (max-height: 520px) {
+      .rx-viewer.reading { display: grid; grid-template-columns: 58% 1fr; column-gap: 10px; align-items: start; }
+      .rx-viewer.reading > * { grid-column: 1 / -1; }
+      .rx-viewer.reading > .rx-figs { grid-column: 1; position: sticky; top: 4px; max-height: calc(100dvh - 20px); overflow: auto; }
+      .rx-viewer.reading > .rx-work { grid-column: 2; grid-row: span 3; }
+      .rx-viewer.reading > .rx-vignette { grid-column: 2; }
+    }
+    @media (max-width: 720px) {
+      .rx-viewer.reading:not(.unpinned) .sr-tabs { position: sticky; z-index: 39; background: var(--bg-elev, var(--bg-card)); padding-top: 6px;
+        top: calc(var(--topbar-h, 52px) + var(--subnav-h, 50px) + var(--pin-h, 0px)); }
+    }

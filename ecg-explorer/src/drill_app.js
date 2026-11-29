@@ -526,3 +526,72 @@
       const b = e.target.closest && e.target.closest('.model-read [data-topic]');
       if (b) { rxCurrent = null; openTopic(b.dataset.topic); }
     });
+
+    // =========================================================================
+    // v15 READING VIEW — the ECG stays pinned while you answer; the answer is a few short steps
+    // (Rhythm → Axis → Conduction → … → Check) instead of one long scroll; sideways = side by side
+    // =========================================================================
+    const srStepOf = {};   // case id → open step
+    const _v15RenderCaseViewer = renderCaseViewer;
+    renderCaseViewer = function (id) {
+      _v15RenderCaseViewer(id);
+      const c = RCASE_BY_ID[id];
+      const root = document.getElementById('casesRoot');
+      const viewer = root && root.querySelector('.rx-viewer');
+      const panel = root && root.querySelector('.sr-panel');
+      if (!c || c.steps || !viewer || !panel) return;
+      const answer = document.getElementById('rxAnswer');
+      const reading = () => answer && answer.hidden;
+      viewer.classList.toggle('reading', reading());
+      // once the answer shows, the ECG scrolls normally again (the floating ECG button takes over)
+      if (answer) new MutationObserver(() => { viewer.classList.toggle('reading', reading()); }).observe(answer, { attributes: true, attributeFilter: ['hidden'] });
+      // pinned ECG tools: 2× zoom in place (scroll sideways), full screen, unpin
+      const figs = viewer.querySelector('.rx-figs');
+      if (figs && !viewer.querySelector('.pin-tools')) {
+        figs.insertAdjacentHTML('afterbegin', `<div class="pin-tools"><button class="btn" type="button" data-pin="zoom">2× zoom</button><button class="btn" type="button" data-pin="full">Full screen</button><button class="btn" type="button" data-pin="unpin">Unpin</button></div>`);
+        figs.querySelector('[data-pin="zoom"]').onclick = (e) => { figs.classList.toggle('zoom2'); e.currentTarget.textContent = figs.classList.contains('zoom2') ? '1× fit' : '2× zoom'; };
+        figs.querySelector('[data-pin="full"]').onclick = () => { const img = figs.querySelector('img[data-zoom]'); if (img) openZoom(img.dataset.zoom, img.dataset.cap); };
+        figs.querySelector('[data-pin="unpin"]').onclick = (e) => { viewer.classList.toggle('unpinned'); e.currentTarget.textContent = viewer.classList.contains('unpinned') ? 'Pin' : 'Unpin'; };
+      }
+      // the structured read becomes steps
+      const panes = [];
+      panel.querySelectorAll('.sr-row').forEach(r => panes.push({ el: r, label: r.querySelector('.sr-h').textContent.trim(), key: r.querySelector('[data-sr-r]') ? 'r' : 'a' }));
+      panel.querySelectorAll('details.sr-group').forEach(d => { d.open = true; panes.push({ el: d, label: d.querySelector('summary').textContent.trim(), key: 'g' }); });
+      if (!panes.length || panel.querySelector('.sr-tabs')) return;
+      const tabs = document.createElement('div');
+      tabs.className = 'sr-tabs'; tabs.setAttribute('role', 'tablist');
+      const summary = document.createElement('div');
+      summary.className = 'sr-summary';
+      panes[0].el.parentNode.insertBefore(tabs, panes[0].el);
+      tabs.after(summary);
+      const foot = document.createElement('div');
+      foot.className = 'sr-stepnav';
+      foot.innerHTML = '<button class="btn" type="button" data-step="-1">← Back</button><button class="btn" type="button" data-step="1">Next →</button>';
+      panes[panes.length - 1].el.after(foot);
+      if (figs && window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty('--pin-h', figs.offsetHeight + 'px')).observe(figs);
+      // after switching step, bring the step's top into view just under the pinned ECG + tabs
+      const toStepTop = () => {
+        const line = tabs.getBoundingClientRect().bottom + 4;
+        const top = summary.getBoundingClientRect().top;
+        if (top < line - 2) window.scrollTo(0, window.scrollY + top - line);
+      };
+      const d = srDraft[id] = srDraft[id] || { f: [] };
+      const countIn = (p) => p.key === 'r' ? (d.r ? 1 : 0) : p.key === 'a' ? (d.a ? 1 : 0) : [...p.el.querySelectorAll('[data-sr-f]')].filter(b => d.f.includes(b.dataset.srF)).length;
+      const show = (k) => {
+        k = Math.max(0, Math.min(panes.length - 1, k)); srStepOf[id] = k;
+        panes.forEach((p, i) => p.el.classList.toggle('sr-hide', i !== k));
+        tabs.querySelectorAll('button').forEach((b, i) => { b.classList.toggle('active', i === k); b.setAttribute('aria-selected', i === k); });
+        foot.querySelector('[data-step="-1"]').disabled = k === 0;
+        const nx = foot.querySelector('[data-step="1"]'); nx.hidden = k === panes.length - 1;
+      };
+      const refresh = () => {
+        tabs.innerHTML = panes.map((p, i) => { const n = countIn(p); return `<button type="button" role="tab" class="sr-tab ${n ? 'has' : ''}" data-tab="${i}">${esc(p.label.replace(' & ', ' & '))}${n ? ` <b>${p.key === 'g' ? n : '✓'}</b>` : ''}</button>`; }).join('');
+        tabs.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { show(+b.dataset.tab); toStepTop(); });
+        const parts = [d.r && RNAME[d.r], d.a && ANAME[d.a] + ' axis', ...d.f.map(f => FNAME[f])].filter(Boolean);
+        summary.innerHTML = parts.length ? `<span class="rx-label">Your read</span> ${parts.map(x => `<span class="sr-pill">${esc(x)}</span>`).join('')}` : '<span class="muted">Tap what you see in each step — or just pick what you\'re sure of and Check.</span>';
+        show(srStepOf[id] || 0);
+      };
+      panel.addEventListener('click', (e) => { if (e.target.closest('[data-sr-r],[data-sr-a],[data-sr-f]')) setTimeout(refresh, 0); });
+      foot.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { show((srStepOf[id] || 0) + +b.dataset.step); refresh(); toStepTop(); });
+      refresh();
+    };
