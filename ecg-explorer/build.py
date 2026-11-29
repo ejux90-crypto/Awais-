@@ -391,6 +391,14 @@ def build():
                  "  <meta name=\"mobile-web-app-capable\" content=\"yes\" />", "pwa head")
     if "</script" in "\n".join(js).lower():
         sys.exit("[build] content contains a closing script tag")
+    # "Studio" is called "Simulator" in the interface (the app keeps its name, ECG Master Studio)
+    for old, new in [("Open in Studio →", "Open in Simulator →"), ("Open in Studio &amp; See Heart Circuit", "Open in Simulator &amp; See Heart Circuit"),
+                     ("click to open in Studio", "click to open in the Simulator"), ("Click a rhythm to open it in Studio.", "Click a rhythm to open it in the Simulator."),
+                     ('<span class="tab-full">Studio</span><span class="tab-short">Studio</span>', '<span class="tab-full">Simulator</span><span class="tab-short">Simulator</span>'),
+                     ("        Studio: <kbd>", "        Simulator: <kbd>")]:
+        if old not in html:
+            sys.exit(f"[build] Simulator rename: '{old}' not found")
+        html = html.replace(old, new)
     OUT.write_text(html, encoding="utf-8")
     write_offline_files(html)
     print(f"[build] wrote {OUT.name} ({OUT.stat().st_size / 1024:.0f} KB), {len(CONTENT_FIXES)} content fixes applied; {DATA_STATS}")

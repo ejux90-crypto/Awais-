@@ -10,7 +10,7 @@
 
     const PTB_NOTE = 'ECG signal from <a href="https://physionet.org/content/ptb-xl/1.0.3/" target="_blank" rel="noopener noreferrer">PTB-XL</a> (Wagner P, Strodthoff N, Bousseljot R-D, et al. PTB-XL, a large publicly available electrocardiography dataset. <em>Sci Data</em> 2020;7:154), via PhysioNet, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Drawn as a 12-lead printout by this app; statements are PTB-XL\'s cardiologist-validated SCP-ECG labels.';
     const isPtb = c => c.src === 'ptbxl';
-    const SRC_NAME = c => isPtb(c) ? 'PTB-XL practice ECG' : c.steps ? 'LITFL ECG Exigency (step-by-step)' : 'LITFL Top 100 ECG';
+    const SRC_NAME = c => isPtb(c) ? "Real hospital ECG · cardiologist's report" : c.steps ? 'LITFL ECG Exigency (step-by-step)' : 'LITFL Top 100 ECG';
     const OLD_NOTE = 'Puzzle cases were written over several years: check any drug doses, energies and resuscitation steps against current ALS / local guidelines.';
     const rxStepShown = {};  // case id -> how many step answers are revealed
     const stepFill = (c, h) => h.replace(/<figure data-img="(\d+)"><\/figure>/g, (m, k) => c.images[+k] ? figHtml(c.images[+k].src, c.images[+k].cap) : '');
@@ -153,8 +153,8 @@
         <div class="panel learn-hero">
           <div class="learn-hero-text">
             <h2>Real ECGs</h2>
-            <p class="muted rx-counts">${nL - nX} LITFL Top 100 cases${nX ? ' · ' + nX + ' step-by-step puzzles' : ''}${nP ? ' · ' + nP + ' PTB-XL practice ECGs' : ''}</p>
-            <details class="howto"><summary>How it works</summary><p class="muted">Real 12-leads. <strong>Commit to your read first</strong> (the checklist keeps you systematic), then reveal the interpretation and grade yourself honestly. Misses come back sooner (spaced repetition).${nP ? ' LITFL cases come with a clinical vignette and a full teaching answer; PTB-XL ECGs are real recordings with cardiologist-validated labels, good for volume practice.' : ''}</p></details>
+            <p class="muted rx-counts">${nL - nX} LITFL Top 100 cases${nX ? ' · ' + nX + ' step-by-step puzzles' : ''}${nP ? ' · ' + nP + ' real hospital practice ECGs' : ''}</p>
+            <details class="howto"><summary>How it works</summary><p class="muted">Real 12-leads. <strong>Commit to your read first</strong> (the checklist keeps you systematic), then reveal the interpretation and grade yourself honestly. Misses come back sooner (spaced repetition).${nP ? ' LITFL cases come with a clinical vignette and a full teaching answer; Practice ECGs are real hospital recordings with the cardiologist\'s report (from the PTB-XL dataset) — good for volume practice.' : ''}</p></details>
             <div class="learn-progress"><span style="width:${Math.round(100 * counts.done / Math.max(1, POOL.length))}%"></span></div>
             <div class="learn-stats"><span><strong>${counts.done}</strong> / ${POOL.length} attempted</span><span><strong>${counts.due}</strong> due for review</span><span><strong>${counts.missed}</strong> missed last time</span></div>
           </div>
@@ -168,9 +168,9 @@
           <input id="rxSearch" class="nt-search" type="search" placeholder="Search cases (vignette, e.g. syncope, chest pain)" value="${esc(rxQuery)}">
           <div class="rx-viewtog" role="group" aria-label="View"><button class="btn ${rxView === 'list' ? 'btn-primary' : ''}" type="button" data-rxview="list" aria-label="Compact list">☰ List</button><button class="btn ${rxView === 'cards' ? 'btn-primary' : ''}" type="button" data-rxview="cards" aria-label="Cards with ECG thumbnails">▦ Cards</button></div>
         </div>
-        <details class="rx-filterbox" ${rxFiltersOpen ? 'open' : ''}><summary><span>Filters</span><span class="muted rx-filtersum">${esc([rxSrc !== 'all' ? (rxSrc === 'ptbxl' ? 'PTB-XL' : 'LITFL') : '', rxFilter !== 'all' ? ({ new: 'Unseen', due: 'Due', missed: 'Missed' })[rxFilter] : '', rxSys !== 'all' ? 'topic area' : ''].filter(Boolean).join(' · ') || 'All cases')}</span></summary>
+        <details class="rx-filterbox" ${rxFiltersOpen ? 'open' : ''}><summary><span>Filters</span><span class="muted rx-filtersum">${esc([rxSrc !== 'all' ? (rxSrc === 'ptbxl' ? 'Practice ECGs' : 'Teaching cases') : '', rxFilter !== 'all' ? ({ new: 'Unseen', due: 'Due', missed: 'Missed' })[rxFilter] : '', rxSys !== 'all' ? 'topic area' : ''].filter(Boolean).join(' · ') || 'All cases')}</span></summary>
         <div class="rx-filters">
-          ${nP ? [['all', 'All sources'], ['litfl', 'LITFL cases'], ['ptbxl', 'PTB-XL practice']].map(([k, l]) => `<button class="cat-chip ${rxSrc === k ? 'active' : ''}" type="button" data-rxsrc="${k}">${l}</button>`).join('') + '<span class="rx-sep"></span>' : ''}
+          ${nP ? [['all', 'All sources'], ['litfl', 'Teaching cases'], ['ptbxl', 'Practice ECGs']].map(([k, l]) => `<button class="cat-chip ${rxSrc === k ? 'active' : ''}" type="button" data-rxsrc="${k}">${l}</button>`).join('') + '<span class="rx-sep"></span>' : ''}
           ${[['all', 'All'], ['new', 'Unseen'], ['due', 'Due'], ['missed', 'Missed']].map(([k, l]) => `<button class="cat-chip ${rxFilter === k ? 'active' : ''}" type="button" data-rxf="${k}">${l}</button>`).join('')}
           <span class="rx-sep"></span>
           <select id="rxSysSel" class="rx-sel" aria-label="Topic area (reveals the answer category)"><option value="all">Any topic area (honest practice)</option>${sysChips.map(s => `<option value="${s.id}" ${rxSys === s.id ? 'selected' : ''}>${esc(s.label || s.short)}</option>`).join('')}</select>

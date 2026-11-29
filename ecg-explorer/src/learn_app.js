@@ -311,7 +311,7 @@
           <div class="learn-hero-actions">
             <button class="btn btn-primary" type="button" id="learnContinue">Continue: ${esc(cont.name)} →</button>
             <button class="btn btn-warn" type="button" id="learnDue">${due ? 'Review ' + due + ' due case' + (due > 1 ? 's' : '') : 'Quiz drill (spaced)'}</button>
-            <button class="btn" type="button" id="learnCases">Real ECG review (${RCASES.filter(c => c.src !== 'ptbxl').length} LITFL + ${RCASES.filter(c => c.src === 'ptbxl').length} PTB-XL)</button>
+            <button class="btn" type="button" id="learnCases">Real ECGs (${RCASES.filter(c => c.src !== 'ptbxl').length} teaching cases + ${RCASES.filter(c => c.src === 'ptbxl').length} practice ECGs)</button>
             <button class="btn" type="button" id="learnBlind">Blind reading drill</button>
           </div>
         </div>

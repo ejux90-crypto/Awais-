@@ -122,11 +122,11 @@
       return `<div class="sr-result sr-${m.grade}">
         <div class="sr-score">${m.grade === 'ok' ? '✓ Spot on' : m.grade === 'part' ? '◐ Partly right' : '✗ Key findings missed'}${pct !== null ? ` · ${m.hits.length}/${m.T.req.size} key findings` : ''}</div>
         <ul class="sr-list">
-          ${m.rhyOk !== null ? `<li class="${m.rhyOk ? 'ok' : 'bad'}">${m.rhyOk ? '✓' : '✗'} Rhythm: ${esc(RNAME[m.read.r])}${m.rhyOk ? '' : ' — answer: <strong>' + esc(RNAME[m.T.rhythm]) + '</strong>'}</li>` : (m.T.rhythm ? `<li class="bad">✗ Rhythm not chosen — answer: <strong>${esc(RNAME[m.T.rhythm])}</strong></li>` : m.read.r ? `<li class="warn">• Rhythm: ${esc(RNAME[m.read.r])} — ${m.T.source === 'ptbxl' ? 'PTB-XL gives no rhythm statement' : 'not part of the key diagnosis'} for this ECG, so it isn't marked: check it against the answer below</li>` : '')}
-          ${m.axOk !== null ? `<li class="${m.axOk ? 'ok' : 'bad'}">${m.axOk ? '✓' : '✗'} Axis: ${esc(ANAME[m.read.a])}${m.axOk ? '' : ' — answer: <strong>' + esc(ANAME[m.T.axis]) + '</strong>'}</li>` : (m.T.axis ? `<li class="bad">✗ Axis not chosen — answer: <strong>${esc(ANAME[m.T.axis])}</strong></li>` : m.read.a ? `<li class="warn">• Axis: ${esc(ANAME[m.read.a])} — PTB-XL gives no axis for this ECG, so it isn't marked</li>` : '')}
+          ${m.rhyOk !== null ? `<li class="${m.rhyOk ? 'ok' : 'bad'}">${m.rhyOk ? '✓' : '✗'} Rhythm: ${esc(RNAME[m.read.r])}${m.rhyOk ? '' : ' — answer: <strong>' + esc(RNAME[m.T.rhythm]) + '</strong>'}</li>` : (m.T.rhythm ? `<li class="bad">✗ Rhythm not chosen — answer: <strong>${esc(RNAME[m.T.rhythm])}</strong></li>` : m.read.r ? `<li class="warn">• Rhythm: ${esc(RNAME[m.read.r])} — ${m.T.source === 'ptbxl' ? "the cardiologist's report doesn't state the rhythm" : "the rhythm isn't part of this case's key diagnosis"}, so this wasn't marked — compare it with the ECG yourself</li>` : '')}
+          ${m.axOk !== null ? `<li class="${m.axOk ? 'ok' : 'bad'}">${m.axOk ? '✓' : '✗'} Axis: ${esc(ANAME[m.read.a])}${m.axOk ? '' : ' — answer: <strong>' + esc(ANAME[m.T.axis]) + '</strong>'}</li>` : (m.T.axis ? `<li class="bad">✗ Axis not chosen — answer: <strong>${esc(ANAME[m.T.axis])}</strong></li>` : m.read.a ? `<li class="warn">• Axis: ${esc(ANAME[m.read.a])} — the cardiologist's report doesn't state the axis, so this wasn't marked</li>` : '')}
           ${li(m.hits, 'ok', '✓')}${li(m.missed, 'bad', '✗ Missed:')}${li(m.over, 'warn', '⚠ Not on this ECG:')}${li(m.bonus, 'ok', '✓ Also acceptable:')}
         </ul>
-        <div class="muted sr-foot">Suggested grade: <strong>${m.grade === 'ok' ? 'Nailed it' : m.grade === 'part' ? 'Partly' : 'Missed'}</strong> (already applied — change it below if you disagree).</div>
+        <div class="muted sr-foot">Marked as <strong>${m.grade === 'ok' ? 'nailed it' : m.grade === 'part' ? 'partly right' : 'missed'}</strong>${rxExam ? '' : ' — disagree? See the end of the answer'}.</div>
       </div>`;
     }
     const _v11RenderCaseViewer = renderCaseViewer;
@@ -313,6 +313,7 @@
     function endSession() {
       const s = sess; sess = null;
       if (!s) return;
+      rxCurrent = null;   // the session's last case is not "the case you were reading" in Practice
       routeLock++; switchMode('session'); routeLock--;
       setRoute('#/session', /^#\/session/.test(location.hash));
       const host = document.getElementById('sessionRoot');
@@ -360,3 +361,168 @@
       });
       host.querySelectorAll('[data-wkf]').forEach(b => b.onclick = () => startSession({ kind: 'cases', finding: b.dataset.wkf, title: 'Focus: ' + FNAME[b.dataset.wkf] }));
     }
+
+
+    // =========================================================================
+    // v14 PRACTICE CASES — plain names, one "Check" flow, an answer that teaches,
+    // fair marking, full finding names, gain warning up front, first-time card
+    // =========================================================================
+    // full names on the buttons (and in results)
+    const FULL_NAME = {
+      rbbb: 'Right bundle branch block (RBBB)', irbbb: 'Incomplete right bundle branch block', lbbb: 'Left bundle branch block (LBBB)',
+      lafb: 'Left anterior fascicular block (LAFB)', lpfb: 'Left posterior fascicular block (LPFB)',
+      ivcd: 'Non-specific intraventricular conduction delay (IVCD)', wpw: 'Pre-excitation (WPW pattern)',
+      lvh: 'Left ventricular hypertrophy (LVH)', rvh: 'Right ventricular hypertrophy (RVH)', lowv: 'Low QRS voltage',
+      pac: 'Premature atrial beats (PACs)', pvc: 'Premature ventricular beats (PVCs)',
+      avr: 'ST elevation in aVR + widespread ST depression', isch: 'Ischaemic ST depression / T-wave inversion',
+      nablock: 'Sodium-channel blocker toxicity (e.g. TCA)', pe: 'Pulmonary embolism / RV strain', ber: 'Benign early repolarisation',
+      lytes: 'Other electrolyte problem (Ca, Mg)', dig: 'Digoxin effect / toxicity', omi: 'Occlusion MI pattern (hyperacute T, Wellens, de Winter…)'
+    };
+    FGROUPS.forEach(g => g.items.forEach(it => { if (FULL_NAME[it[0]]) { it[1] = FULL_NAME[it[0]]; FNAME[it[0]] = FULL_NAME[it[0]]; } }));
+
+    // where to look, for every rhythm / axis / finding — the teaching half of the answer
+    const LOOK = {
+      'r:sinus': 'A P wave before every QRS, upright in I and II and inverted in aVR; rate 60–100.',
+      'r:sbrad': 'Sinus P waves at a rate below 60.', 'r:stach': 'Sinus P waves at a rate above 100 — think about the cause.',
+      'r:af': 'Irregularly irregular R–R intervals with no organised P waves (look at V1 and II).',
+      'r:flutter': 'Saw-tooth flutter waves at about 300/min, best seen in II, III, aVF and V1.',
+      'r:svt': 'A regular narrow-complex tachycardia; hunt for P′ waves (hidden, retrograde or abnormal).',
+      'r:junct': 'Narrow QRS with absent or retrograde P waves (inverted in II).', 'r:vent': 'Wide QRS complexes not preceded by P waves.',
+      'r:paced': 'Sharp pacing spikes before the QRS (and/or P waves) with wide paced complexes.',
+      'a:normal': 'QRS mainly positive in both I and II (between −30° and +90°).', 'a:left': 'QRS positive in I but negative in II (beyond −30°).',
+      'a:right': 'QRS negative in I and positive in aVF (beyond +90°).', 'a:extreme': 'QRS negative in both I and aVF.',
+      avb1: 'PR interval longer than 200 ms (one big box) with every P wave conducted.',
+      avb2: 'Some P waves are not followed by a QRS — does the PR lengthen first (Mobitz I) or stay fixed (Mobitz II)?',
+      avb3: 'P waves and QRS complexes march independently (AV dissociation) with a slow escape rhythm.',
+      rbbb: 'QRS ≥ 120 ms with rSR′ in V1–V2 and a wide, slurred S wave in I and V6.', irbbb: 'rSR′ pattern in V1 with a QRS of 110–119 ms.',
+      lbbb: 'QRS ≥ 120 ms, broad notched R in I, aVL, V5–V6, deep QS or rS in V1; ST–T points opposite the QRS.',
+      lafb: 'Left axis (beyond −45°) with qR in aVL and rS in II, III and aVF.',
+      lpfb: 'Right axis (beyond +90°) with rS in I and aVL and qR in III and aVF — exclude RVH and lateral MI first.',
+      ivcd: 'QRS ≥ 110 ms that looks like neither a typical RBBB nor LBBB.', wpw: 'Short PR (< 120 ms) with a slurred delta-wave upstroke and a wide QRS.',
+      atrial: 'Left: broad, notched P in II and a deep negative end to the P in V1. Right: tall P (≥ 2.5 mm) in II.',
+      lvh: 'Tall voltages (e.g. S in V1 + R in V5/V6 ≥ 35 mm), often with lateral ST depression / T inversion ("strain").',
+      rvh: 'Dominant R wave in V1 with right axis deviation, often with T inversion in V1–V3.',
+      lowv: 'QRS smaller than 5 mm in every limb lead (and/or under 10 mm in every chest lead).',
+      mi_ant: 'Q waves or lost R waves across V1–V4 (anteroseptal: V1–V3).', mi_inf: 'Q waves, with or without ST/T changes, in II, III and aVF.',
+      mi_lat: 'Q waves or ST/T changes in I, aVL, V5 and V6.', mi_post: 'Tall R waves with ST depression in V1–V3 — the mirror image of a posterior infarct.',
+      omi: 'Hyperacute T waves, subtle ST elevation with reciprocal depression, or Wellens / de Winter T waves.',
+      avr: 'ST elevation in aVR with ST depression in most other leads.',
+      isch: 'ST depression or T-wave inversion in contiguous leads that fit one coronary territory.',
+      qwave: 'Q waves ≥ 40 ms wide or deeper than 25% of the R wave, in two neighbouring leads.',
+      aneur: 'ST elevation that persists, with Q waves, in the territory of an old infarct.',
+      pac: 'Early beats with a differently shaped P wave, usually followed by a normal narrow QRS.',
+      pvc: 'Early wide QRS with no P wave before it and a T wave pointing the other way.',
+      normal: 'Sinus rhythm, normal axis, normal intervals, normal R-wave progression and no ST/T changes.',
+      longqt: 'QTc above ~450 ms (men) / 460 ms (women): at normal rates the T wave ends past halfway between R waves.',
+      hyperk: 'Tall, peaked, narrow T waves; later flat P waves, a long PR and a wide QRS.', hypok: 'Flat T waves, ST depression and prominent U waves.',
+      lytes: 'Calcium: a long (low Ca) or short (high Ca) ST segment. Magnesium: like low K, with a long QT.',
+      dig: 'Sagging "reverse tick" ST depression with a short QT; toxicity adds ectopy and blocks.',
+      nablock: 'Wide QRS with a tall terminal R in aVR (> 3 mm) and sinus tachycardia.',
+      peric: 'Widespread concave ST elevation with PR depression (PR elevation in aVR).',
+      ber: 'Concave ST elevation with a notched J point, mostly V2–V5, in young people.',
+      brugada: 'Coved ST elevation ≥ 2 mm falling into an inverted T wave in V1–V2.',
+      pe: 'Sinus tachycardia and right heart strain: T inversion in V1–V3 and III, RBBB, S1Q3T3 (not specific).'
+    };
+    const LESSON_FOR = {
+      'r:sinus': 'nsr', 'r:sbrad': 'sinus_brady', 'r:stach': 'sinus_tach', 'r:af': 'afib', 'r:flutter': 'flutter', 'r:svt': 'focal_at', 'r:junct': 'junctional',
+      'r:vent': 'vt', 'r:paced': 'paced', axis: 'f_axis',
+      avb1: 'avb1', avb2: 'mobitz1', avb3: 'avb3', rbbb: 'rbbb', irbbb: 'rbbb', lbbb: 'lbbb', lafb: 'lafb', lpfb: 'x_lpfb', ivcd: 'f_qrs', wpw: 'wpw_sinus',
+      atrial: 'x_atrial', lvh: 'lvh', rvh: 'rvh', lowv: 'x_lowvolt', mi_ant: 'f_qrs', mi_inf: 'f_qrs', mi_lat: 'x_highlat', mi_post: 'post_stemi', omi: 'x_omi',
+      avr: 'left_main_avr', isch: 'x_nste', qwave: 'f_qrs', aneur: 'x_lvaneurysm', pac: 'pac_aberrant', pvc: 'pvc', normal: 'f_system', longqt: 'x_lqts',
+      hyperk: 'hyperk', hypok: 'hypok', lytes: 'hypoca', dig: 'digoxin', nablock: 'tca_tox', peric: 'pericarditis', ber: 'early_repol', brugada: 'brugada', pe: 'pe_s1q3t3'
+    };
+
+    // plain names: "Practice ECG 12" instead of "PTB-XL ECG 8305"
+    RCASES.filter(c => c.src === 'ptbxl').forEach((c, k) => { c.ptbNo = c.title.replace(/\D+/g, ''); c.title = 'Practice ECG ' + (k + 1); });
+
+    // fair marking: a "normal ECG" report implies sinus rhythm and a normal axis
+    const _v14CaseTruth = caseTruth;
+    caseTruth = function (c) {
+      const T = _v14CaseTruth(c);
+      if (c.src === 'ptbxl' && c.scp && 'NORM' in c.scp) {
+        if (!T.rhythm) { T.rhythm = 'sinus'; T.rhyImplied = true; }
+        if (!T.axis) { T.axis = 'normal'; T.axImplied = true; }
+        T.graded = true;
+      }
+      return T;
+    };
+
+    // the model read: what an expert would say, and where to look on this ECG
+    function modelReadHtml(c, T) {
+      const lesson = (k) => { const t = TOPIC_BY_ID[LESSON_FOR[k]]; return t ? `<button class="cat-chip mr-lesson" type="button" data-topic="${t.id}">Lesson: ${esc(t.name)} →</button>` : ''; };
+      const row = (h, name, look, k, extra) => `<li><div class="mr-h"><span class="mr-k">${h}</span> <strong>${esc(name)}</strong>${extra ? ` <span class="muted">${extra}</span>` : ''}</div>${look ? `<div class="mr-look">Where to look: ${esc(look)}</div>` : ''}${k ? lesson(k) : ''}</li>`;
+      const items = [];
+      items.push(T.rhythm ? row('Rhythm', RNAME[T.rhythm], LOOK['r:' + T.rhythm], 'r:' + T.rhythm, T.rhyImplied ? '(a normal ECG is in sinus rhythm)' : '')
+        : row('Rhythm', 'not stated in the report', 'Work it out yourself: P waves? regular? rate?', 'r:sinus'));
+      if (T.source === 'ptbxl') items.push(T.axis ? row('Axis', ANAME[T.axis], LOOK['a:' + T.axis], 'axis', T.axImplied ? '(a normal ECG has a normal axis)' : '')
+        : row('Axis', 'not stated in the report', 'Check leads I and aVF yourself.', 'axis'));
+      [...T.req].forEach(f => items.push(row('Finding', FNAME[f] || f, LOOK[f], f)));
+      [...T.opt].forEach(f => items.push(row('Also reported', FNAME[f] || f, LOOK[f], f, '(less certain or minor)')));
+      return `<div class="model-read"><div class="rx-label">Model read — how to read this ECG</div><ol class="mr-list">${items.join('')}</ol></div>`;
+    }
+    const _v14SrResultHtml = srResultHtml;
+    srResultHtml = function (m) {
+      const c = RCASE_BY_ID[rxCurrent];
+      return _v14SrResultHtml(m) + (c ? modelReadHtml(c, m.T) : '');
+    };
+
+    const INTRO_KEY = 'ecgStudio.caseIntro.v1';
+    const _v14RenderCaseViewer = renderCaseViewer;
+    renderCaseViewer = function (id) {
+      _v14RenderCaseViewer(id);
+      const c = RCASE_BY_ID[id];
+      if (!c || c.steps) return;
+      const root = document.getElementById('casesRoot');
+      const ptb = c.src === 'ptbxl';
+      const T = caseTruth(c);
+      // header: plain source name
+      if (ptb) { const sub = root.querySelector('.rx-title .muted'); if (sub) sub.textContent = "Real hospital ECG · cardiologist's report"; }
+      // the gain warning belongs on the ECG, before you read it
+      if (ptb && c.gain === 5) {
+        const figs = root.querySelector('.rx-figs');
+        if (figs) figs.insertAdjacentHTML('afterend', `<div class="gain-note"><strong>Half-size print (5 mm/mV).</strong> The complexes are tall, so they're drawn at half the usual size: double every height before judging voltage (e.g. LVH).</div>`);
+      }
+      // answer: plain heading, no coding jargon, no repeated gain note
+      const body = root.querySelector('.rx-answer-body');
+      if (ptb && body) {
+        body.querySelectorAll('p.muted').forEach(p => p.remove());
+        body.querySelectorAll('li').forEach(li => { if (/half standard gain/i.test(li.textContent)) li.remove(); });
+        const h = body.querySelector('p strong'); if (h && /PTB-XL/.test(h.textContent)) h.textContent = "The cardiologist's report:";
+      }
+      const rv = document.getElementById('rxReveal');
+      if (rv) rv.textContent = 'Show the answer';
+      const noteLbl = root.querySelector('label[for="rxNote"]'); if (noteLbl) noteLbl.textContent = 'Your notes (optional, saved on this phone)';
+      if (!T.graded) return;
+      // one flow: Check grades you and shows the answer; self-grading only if you disagree
+      if (rv) rv.hidden = true;
+      const chk = document.getElementById('srCheck');
+      if (chk && !chk.parentElement.querySelector('.sr-skip')) {
+        chk.textContent = 'Check my read';
+        chk.insertAdjacentHTML('afterend', '<button class="btn sr-skip" type="button">Not sure — just show the answer</button>');
+        chk.parentElement.querySelector('.sr-skip').onclick = () => {
+          const a = document.getElementById('rxAnswer'); a.hidden = false;
+          a.insertAdjacentHTML('afterbegin', `<div class="sr-result sr-miss"><div class="sr-score">Answer shown without marking</div><div class="muted sr-foot">Grade yourself at the end of the answer, so the case comes back at the right time.</div></div>` + modelReadHtml(c, T));
+          const dg = a.querySelector('.rx-disagree'); if (dg) { dg.open = true; dg.querySelector('summary').textContent = 'How did you do?'; }
+          bindFigs(a); a.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+      }
+      const grade = root.querySelector('.rx-grade');
+      if (grade && !rxExam && !grade.closest('.rx-disagree')) {
+        const d = document.createElement('details'); d.className = 'rx-disagree';
+        d.innerHTML = '<summary>Disagree with the marking? Grade it yourself</summary>';
+        grade.parentNode.insertBefore(d, grade); d.appendChild(grade);
+        const lbl = grade.querySelector('.rx-label'); if (lbl) lbl.remove();
+      }
+      // first time only: how this works
+      let seen = false; try { seen = !!localStorage.getItem(INTRO_KEY); } catch (e) {}
+      const work = root.querySelector('.rx-work');
+      if (!seen && work && !work.querySelector('.case-intro')) {
+        work.insertAdjacentHTML('afterbegin', `<div class="case-intro"><strong>How this works</strong><ol><li><b>Look</b> at the ECG — tap it to zoom.</li><li><b>Tap what you see</b>: rhythm${ptb ? ', axis' : ''} and any findings.</li><li><b>Check</b> — you're marked straight away and shown a model read with where to look.</li></ol><button class="btn btn-primary" type="button">Got it</button></div>`);
+        work.querySelector('.case-intro .btn').onclick = (e) => { try { localStorage.setItem(INTRO_KEY, '1'); } catch (er) {} e.currentTarget.closest('.case-intro').remove(); };
+      }
+    };
+    // lesson buttons inside the model read (added after Check)
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('.model-read [data-topic]');
+      if (b) { rxCurrent = null; openTopic(b.dataset.topic); }
+    });

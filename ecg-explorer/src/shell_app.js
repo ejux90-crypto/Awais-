@@ -17,7 +17,7 @@
       { id: 'learn', label: 'Learn', modes: ['learn', 'review', 'cards'], subs: [['learn', 'Pathway'], ['review', 'Quick review'], ['cards', 'Flashcards']] },
       { id: 'practice', label: 'Practice', modes: ['cases', 'quiz'], subs: [['cases', 'Real ECGs'], ['quiz', 'Simulated quiz']] },
       { id: 'library', label: 'Library', modes: ['notes', 'compare', 'tools'], subs: [['notes', 'LITFL notes'], ['compare', 'Compare'], ['tools', 'Bedside tools']] },
-      { id: 'studio', label: 'Studio', modes: ['studio'] }
+      { id: 'studio', label: 'Simulator', modes: ['studio'] }
     ];
     const NAV_OF = {};
     NAV.forEach(n => n.modes.forEach(m => { NAV_OF[m] = n; }));
@@ -515,6 +515,65 @@
       v.prepend(nav);
     }
 
+    // =========================================================================
+    // v14 FIRST-TIME WELCOME — three short screens; Back or ✕ closes; Settings can show it again
+    // =========================================================================
+    const WELCOME_KEY = 'ecgStudio.welcome.v1';
+    const WELCOME = [
+      { h: 'Welcome to ECG Master Studio', b: `<p>Learn to read ECGs the way you will use them on the ward: short lessons, live simulated strips you can pause and measure, and hundreds of real ECGs to practise on.</p>
+          <p class="muted">Made for doctors in training. It works offline once installed. It is a learning tool, not for clinical decisions.</p>` },
+      { h: 'Five tabs at the bottom', b: `<ul class="wl-tabs">
+          <li>${svgIcon('today')}<div><strong>Today</strong> — your 15-minute daily session and anything due for review.</div></li>
+          <li>${svgIcon('learn')}<div><strong>Learn</strong> — the pathway from the basics (paper, leads, axis) to expert patterns, one lesson at a time.</div></li>
+          <li>${svgIcon('practice')}<div><strong>Practice</strong> — real ECGs to read and get marked on, plus a quiz on simulated strips.</div></li>
+          <li>${svgIcon('library')}<div><strong>Library</strong> — the full LITFL notes, side-by-side comparisons and bedside tools such as a QTc calculator.</div></li>
+          <li>${svgIcon('studio')}<div><strong>Simulator</strong> — live rhythms you can pause, measure with calipers and test with adenosine or atropine.</div></li></ul>` },
+      { h: 'Good to know', b: `<ul class="wl-tips">
+          <li><strong>‹ Back</strong> (top left) or swiping back always takes you one step back.</li>
+          <li><strong>Search</strong> (top right) finds any topic, note or case.</li>
+          <li>When you read a real ECG: <strong>look, tap what you see, then Check</strong> — you get marked and shown where to look.</li>
+          <li>Your progress stays <strong>on this phone</strong>. Back it up in Settings ⚙ before changing phones.</li>
+          <li>Add it to your home screen and save the ECGs for offline use in Settings ⚙.</li></ul>` }
+    ];
+    let wlStep = 0;
+    function showWelcome() {
+      let m = document.getElementById('welcomeModal');
+      if (!m) {
+        m = document.createElement('div');
+        m.id = 'welcomeModal'; m.className = 'modal-backdrop'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', 'Welcome');
+        m.innerHTML = '<div class="modal-card welcome-card"></div>';
+        document.body.appendChild(m);
+        OV.welcomeModal = { el: () => document.getElementById('welcomeModal'), open: (e) => e.classList.contains('open'), close: () => closeWelcome() };
+        OV_ORDER.unshift('welcomeModal');
+        ovObserver.observe(m, { attributes: true, attributeFilter: ['class'] });
+      }
+      wlStep = 0; drawWelcome(); m.classList.add('open');
+    }
+    function closeWelcome() {
+      try { localStorage.setItem(WELCOME_KEY, '1'); } catch (e) {}
+      const m = document.getElementById('welcomeModal'); if (m) m.classList.remove('open');
+    }
+    function drawWelcome() {
+      const card = document.querySelector('#welcomeModal .welcome-card'), w = WELCOME[wlStep], last = wlStep === WELCOME.length - 1;
+      card.innerHTML = `<div class="modal-head"><span class="muted">${wlStep + 1} of ${WELCOME.length}</span><button class="btn" type="button" data-wl="skip">${last ? '✕ Close' : 'Skip'}</button></div>
+        <h2 class="wl-title">${w.h}</h2><div class="wl-body">${w.b}</div>
+        <div class="wl-dots">${WELCOME.map((_, k) => `<i class="${k === wlStep ? 'on' : ''}"></i>`).join('')}</div>
+        <div class="wl-nav">${wlStep ? '<button class="btn" type="button" data-wl="prev">← Back</button>' : '<span></span>'}<button class="btn btn-primary" type="button" data-wl="next">${last ? 'Start learning →' : 'Next →'}</button></div>`;
+      card.querySelector('[data-wl="skip"]').onclick = closeWelcome;
+      card.querySelector('[data-wl="next"]').onclick = () => { if (last) { closeWelcome(); } else { wlStep++; drawWelcome(); } };
+      const pv = card.querySelector('[data-wl="prev"]'); if (pv) pv.onclick = () => { wlStep--; drawWelcome(); };
+    }
+    // Settings: show it again
+    const _v14RenderSettings = renderSettings;
+    renderSettings = function () {
+      _v14RenderSettings();
+      const host = document.getElementById('settingsRoot');
+      if (host && !host.querySelector('#wlAgain')) {
+        host.insertAdjacentHTML('beforeend', '<div class="panel set-card"><h3>Getting started</h3><p class="muted">A three-screen tour of the app and its five tabs.</p><button class="btn" type="button" id="wlAgain">Show the welcome again</button></div>');
+        document.getElementById('wlAgain').onclick = showWelcome;
+      }
+    };
+
     // ---- Start-up: honour the address (#/...), else Today ----
     const _v9Init = v6Init;
     v6Init = function () {
@@ -532,6 +591,8 @@
       document.getElementById('appBackBtn').onclick = goBack;
       updateBack();
       syncTopbarH(); compactQuiz(); compareJumps(); updateFab();
+      let welcomed = true; try { welcomed = !!localStorage.getItem(WELCOME_KEY); } catch (e) {}
+      if (!welcomed) setTimeout(showWelcome, 300);
       shellReady = true;
       renderNav();
     };

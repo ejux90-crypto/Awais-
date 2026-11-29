@@ -1648,6 +1648,42 @@
     }
     body.fab-room .app-shell { padding-bottom: calc(140px + env(safe-area-inset-bottom)) !important; }
     @media (min-width: 721px) { body.fab-room .app-shell { padding-bottom: 80px !important; } }
+
+    /* ===== v14 practice cases + welcome ===== */
+    .gain-note { margin: 8px 0 0; padding: 9px 12px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--warn) 55%, transparent);
+      background: color-mix(in srgb, var(--warn) 12%, transparent); font-size: 13.5px; line-height: 1.45; }
+    .case-intro { border: 1px solid var(--primary); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; background: color-mix(in srgb, var(--primary) 8%, transparent); }
+    .case-intro ol { margin: 6px 0 8px; padding-left: 20px; line-height: 1.5; font-size: 14px; }
+    .sr-skip { margin-left: 8px; }
+    .model-read { margin: 12px 0 6px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card); }
+    .mr-list { margin: 6px 0 0; padding-left: 20px; }
+    .mr-list li { margin: 0 0 10px; line-height: 1.45; }
+    .mr-k { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+    .mr-look { font-size: 14px; margin: 2px 0 4px; }
+    .mr-lesson { margin-top: 2px; }
+    .rx-disagree { margin: 12px 0 6px; }
+    .rx-disagree > summary { cursor: pointer; color: var(--primary); font-weight: 600; padding: 8px 0; min-height: 40px; }
+    .rx-disagree .rx-grade { margin-top: 4px; }
+    .welcome-card { max-width: 520px; }
+    .wl-title { margin: 4px 0 8px; font-size: 21px; }
+    .wl-body p, .wl-body li { font-size: 15px; line-height: 1.5; }
+    .wl-tabs, .wl-tips { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    .wl-tabs li { display: flex; gap: 10px; align-items: flex-start; }
+    .wl-tabs .nav-ico { width: 24px; height: 24px; color: var(--primary); margin-top: 1px; }
+    .wl-tips li { padding-left: 14px; position: relative; }
+    .wl-tips li::before { content: '•'; position: absolute; left: 0; color: var(--primary); }
+    .wl-dots { display: flex; gap: 6px; justify-content: center; margin: 14px 0 6px; }
+    .wl-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--border); }
+    .wl-dots i.on { background: var(--primary); }
+    .wl-nav { display: flex; justify-content: space-between; gap: 10px; }
+    .wl-nav .btn { min-height: 44px; padding: 0 18px; }
+    .mr-lesson { white-space: normal; text-align: left; max-width: 100%; height: auto; line-height: 1.3; }
+    .model-read, .mr-list, .mr-list li { min-width: 0; overflow-wrap: anywhere; }
+    .rx-title .muted { display: block; font-size: 12.5px; margin-top: 1px; }
+    .rx-head .rx-title { min-width: 0; flex: 1; }
+    .sr-chip { white-space: normal; text-align: left; max-width: 100%; height: auto; line-height: 1.3; }
+    .sr-chips { min-width: 0; }
+    .sr-skip { margin: 8px 0 0; }
   </style>
 </head>
 <body>
@@ -1673,7 +1709,7 @@
         <button id="settingsBtn" class="btn icon-btn" type="button" aria-label="Settings" title="Settings"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
         <div class="seg-group" role="tablist" aria-label="Workspace mode">
           <button class="seg-btn" data-mode="learn" type="button"><span class="tab-full">Learn Path</span><span class="tab-short">Learn</span></button>
-          <button class="seg-btn active" data-mode="studio" type="button"><span class="tab-full">Studio</span><span class="tab-short">Studio</span></button>
+          <button class="seg-btn active" data-mode="studio" type="button"><span class="tab-full">Simulator</span><span class="tab-short">Simulator</span></button>
           <button class="seg-btn" data-mode="cases" type="button"><span class="tab-full">Real ECGs</span><span class="tab-short">Cases</span></button>
           <button class="seg-btn" data-mode="notes" type="button"><span class="tab-full">LITFL Notes</span><span class="tab-short">Notes</span></button>
           <button class="seg-btn" data-mode="compare" type="button"><span class="tab-full">Algorithms</span><span class="tab-short">Tables</span></button>
@@ -2037,7 +2073,7 @@
           <div class="duel-card">
             <div class="duel-head">
               <select id="compSelectA" class="search-input" style="width:auto; min-width:210px; padding:5px 8px;"></select>
-              <button id="compOpenA" class="btn btn-primary" type="button" style="padding:4px 9px; font-size:12px;">Open in Studio →</button>
+              <button id="compOpenA" class="btn btn-primary" type="button" style="padding:4px 9px; font-size:12px;">Open in Simulator →</button>
             </div>
             <div class="duel-canvas-wrap"><canvas id="compCanvasA"></canvas></div>
             <div id="compMetaA" class="duel-meta"></div>
@@ -2046,7 +2082,7 @@
           <div class="duel-card">
             <div class="duel-head">
               <select id="compSelectB" class="search-input" style="width:auto; min-width:210px; padding:5px 8px;"></select>
-              <button id="compOpenB" class="btn btn-primary" type="button" style="padding:4px 9px; font-size:12px;">Open in Studio →</button>
+              <button id="compOpenB" class="btn btn-primary" type="button" style="padding:4px 9px; font-size:12px;">Open in Simulator →</button>
             </div>
             <div class="duel-canvas-wrap"><canvas id="compCanvasB"></canvas></div>
             <div id="compMetaB" class="duel-meta"></div>
@@ -2220,7 +2256,7 @@
             <div id="quizFeedback" style="display:none; margin-top:8px; padding-top:8px; border-top:1px solid var(--border); font-size:12.5px;">
               <div id="quizFeedbackTitle" style="font-weight:700; margin-bottom:4px;"></div>
               <div id="quizFeedbackBody" class="muted" style="margin-bottom:8px;"></div>
-              <button id="quizInspectBtn" class="btn btn-primary" type="button">Open in Studio &amp; See Heart Circuit</button>
+              <button id="quizInspectBtn" class="btn btn-primary" type="button">Open in Simulator &amp; See Heart Circuit</button>
             </div>
             <div id="quizMgmtBox" style="display:none; margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
               <div style="font-weight:700; font-size:12.5px; margin-bottom:6px;">Step 3 — Clinical context</div>
@@ -2237,7 +2273,7 @@
           <div id="progStats" class="prog-stats"></div>
           <div id="progGrid" class="prog-grid"></div>
           <div style="margin-top:10px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-            <span class="muted" style="font-size:11.5px;">Colour = spaced-repetition level: red (just missed) → orange → yellow → light green → green (mastered, next review in 3 weeks). Click a rhythm to open it in Studio.</span>
+            <span class="muted" style="font-size:11.5px;">Colour = spaced-repetition level: red (just missed) → orange → yellow → light green → green (mastered, next review in 3 weeks). Click a rhythm to open it in the Simulator.</span>
             <button id="progResetBtn" class="btn btn-danger" type="button">Reset progress</button>
           </div>
         </div>
@@ -2415,7 +2451,7 @@
 
     <footer class="shortcut-bar">
       <div>
-        Studio: <kbd>Space</kbd> Pause • <kbd>↑</kbd>/<kbd>↓</kbd> Rhythm • <kbd>B</kbd> Library • <kbd>C</kbd>/<kbd>V</kbd> 2D Calipers • <kbd>H</kbd> Labels • <kbd>R</kbd> Blind Reveal • <kbd>L</kbd> 12-Lead • <kbd>G</kbd> Gain • <kbd>M</kbd> Audio • Quiz: <kbd>1</kbd>–<kbd>4</kbd>, <kbd>N</kbd> Next, <kbd>A</kbd> Adenosine, <kbd>T</kbd> Atropine
+        Simulator: <kbd>Space</kbd> Pause • <kbd>↑</kbd>/<kbd>↓</kbd> Rhythm • <kbd>B</kbd> Library • <kbd>C</kbd>/<kbd>V</kbd> 2D Calipers • <kbd>H</kbd> Labels • <kbd>R</kbd> Blind Reveal • <kbd>L</kbd> 12-Lead • <kbd>G</kbd> Gain • <kbd>M</kbd> Audio • Quiz: <kbd>1</kbd>–<kbd>4</kbd>, <kbd>N</kbd> Next, <kbd>A</kbd> Adenosine, <kbd>T</kbd> Atropine
       </div>
       <div>Offline ECG trainer v7 • Learning points, real ECG cases and examples adapted from the <a href="https://litfl.com/ecg-library/" target="_blank" rel="noopener noreferrer" style="color:var(--primary)">LITFL ECG Library</a> (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer" style="color:var(--primary)">CC BY-NC-SA 4.0</a>) • Educational use only</div>
     </footer>
@@ -8776,7 +8812,7 @@
         <div style="margin-bottom:8px; display:flex; flex-wrap:wrap; gap:5px;">${catHtml}</div>
         <div style="font-size:12.5px;">
           ${missedList.length
-            ? '<strong>Cases to review (click to open in Studio):</strong> ' + missedList.map(r => `<button class="cat-chip" type="button" data-exjump="${r.id}" style="margin:2px;">${DATA_BY_ID[r.id].short}</button>`).join('')
+            ? '<strong>Cases to review (click to open in the Simulator):</strong> ' + missedList.map(r => `<button class="cat-chip" type="button" data-exjump="${r.id}" style="margin:2px;">${DATA_BY_ID[r.id].short}</button>`).join('')
             : '<strong style="color:var(--good);">Flawless 10/10 block — board-ready performance!</strong>'}
         </div>
       `;
@@ -10952,7 +10988,7 @@ const EXTEND = [
           <div class="learn-hero-actions">
             <button class="btn btn-primary" type="button" id="learnContinue">Continue: ${esc(cont.name)} →</button>
             <button class="btn btn-warn" type="button" id="learnDue">${due ? 'Review ' + due + ' due case' + (due > 1 ? 's' : '') : 'Quiz drill (spaced)'}</button>
-            <button class="btn" type="button" id="learnCases">Real ECG review (${RCASES.filter(c => c.src !== 'ptbxl').length} LITFL + ${RCASES.filter(c => c.src === 'ptbxl').length} PTB-XL)</button>
+            <button class="btn" type="button" id="learnCases">Real ECGs (${RCASES.filter(c => c.src !== 'ptbxl').length} teaching cases + ${RCASES.filter(c => c.src === 'ptbxl').length} practice ECGs)</button>
             <button class="btn" type="button" id="learnBlind">Blind reading drill</button>
           </div>
         </div>
@@ -11041,7 +11077,7 @@ const EXTEND = [
 
     const PTB_NOTE = 'ECG signal from <a href="https://physionet.org/content/ptb-xl/1.0.3/" target="_blank" rel="noopener noreferrer">PTB-XL</a> (Wagner P, Strodthoff N, Bousseljot R-D, et al. PTB-XL, a large publicly available electrocardiography dataset. <em>Sci Data</em> 2020;7:154), via PhysioNet, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Drawn as a 12-lead printout by this app; statements are PTB-XL\'s cardiologist-validated SCP-ECG labels.';
     const isPtb = c => c.src === 'ptbxl';
-    const SRC_NAME = c => isPtb(c) ? 'PTB-XL practice ECG' : c.steps ? 'LITFL ECG Exigency (step-by-step)' : 'LITFL Top 100 ECG';
+    const SRC_NAME = c => isPtb(c) ? "Real hospital ECG · cardiologist's report" : c.steps ? 'LITFL ECG Exigency (step-by-step)' : 'LITFL Top 100 ECG';
     const OLD_NOTE = 'Puzzle cases were written over several years: check any drug doses, energies and resuscitation steps against current ALS / local guidelines.';
     const rxStepShown = {};  // case id -> how many step answers are revealed
     const stepFill = (c, h) => h.replace(/<figure data-img="(\d+)"><\/figure>/g, (m, k) => c.images[+k] ? figHtml(c.images[+k].src, c.images[+k].cap) : '');
@@ -11184,8 +11220,8 @@ const EXTEND = [
         <div class="panel learn-hero">
           <div class="learn-hero-text">
             <h2>Real ECGs</h2>
-            <p class="muted rx-counts">${nL - nX} LITFL Top 100 cases${nX ? ' · ' + nX + ' step-by-step puzzles' : ''}${nP ? ' · ' + nP + ' PTB-XL practice ECGs' : ''}</p>
-            <details class="howto"><summary>How it works</summary><p class="muted">Real 12-leads. <strong>Commit to your read first</strong> (the checklist keeps you systematic), then reveal the interpretation and grade yourself honestly. Misses come back sooner (spaced repetition).${nP ? ' LITFL cases come with a clinical vignette and a full teaching answer; PTB-XL ECGs are real recordings with cardiologist-validated labels, good for volume practice.' : ''}</p></details>
+            <p class="muted rx-counts">${nL - nX} LITFL Top 100 cases${nX ? ' · ' + nX + ' step-by-step puzzles' : ''}${nP ? ' · ' + nP + ' real hospital practice ECGs' : ''}</p>
+            <details class="howto"><summary>How it works</summary><p class="muted">Real 12-leads. <strong>Commit to your read first</strong> (the checklist keeps you systematic), then reveal the interpretation and grade yourself honestly. Misses come back sooner (spaced repetition).${nP ? ' LITFL cases come with a clinical vignette and a full teaching answer; Practice ECGs are real hospital recordings with the cardiologist\'s report (from the PTB-XL dataset) — good for volume practice.' : ''}</p></details>
             <div class="learn-progress"><span style="width:${Math.round(100 * counts.done / Math.max(1, POOL.length))}%"></span></div>
             <div class="learn-stats"><span><strong>${counts.done}</strong> / ${POOL.length} attempted</span><span><strong>${counts.due}</strong> due for review</span><span><strong>${counts.missed}</strong> missed last time</span></div>
           </div>
@@ -11199,9 +11235,9 @@ const EXTEND = [
           <input id="rxSearch" class="nt-search" type="search" placeholder="Search cases (vignette, e.g. syncope, chest pain)" value="${esc(rxQuery)}">
           <div class="rx-viewtog" role="group" aria-label="View"><button class="btn ${rxView === 'list' ? 'btn-primary' : ''}" type="button" data-rxview="list" aria-label="Compact list">☰ List</button><button class="btn ${rxView === 'cards' ? 'btn-primary' : ''}" type="button" data-rxview="cards" aria-label="Cards with ECG thumbnails">▦ Cards</button></div>
         </div>
-        <details class="rx-filterbox" ${rxFiltersOpen ? 'open' : ''}><summary><span>Filters</span><span class="muted rx-filtersum">${esc([rxSrc !== 'all' ? (rxSrc === 'ptbxl' ? 'PTB-XL' : 'LITFL') : '', rxFilter !== 'all' ? ({ new: 'Unseen', due: 'Due', missed: 'Missed' })[rxFilter] : '', rxSys !== 'all' ? 'topic area' : ''].filter(Boolean).join(' · ') || 'All cases')}</span></summary>
+        <details class="rx-filterbox" ${rxFiltersOpen ? 'open' : ''}><summary><span>Filters</span><span class="muted rx-filtersum">${esc([rxSrc !== 'all' ? (rxSrc === 'ptbxl' ? 'Practice ECGs' : 'Teaching cases') : '', rxFilter !== 'all' ? ({ new: 'Unseen', due: 'Due', missed: 'Missed' })[rxFilter] : '', rxSys !== 'all' ? 'topic area' : ''].filter(Boolean).join(' · ') || 'All cases')}</span></summary>
         <div class="rx-filters">
-          ${nP ? [['all', 'All sources'], ['litfl', 'LITFL cases'], ['ptbxl', 'PTB-XL practice']].map(([k, l]) => `<button class="cat-chip ${rxSrc === k ? 'active' : ''}" type="button" data-rxsrc="${k}">${l}</button>`).join('') + '<span class="rx-sep"></span>' : ''}
+          ${nP ? [['all', 'All sources'], ['litfl', 'Teaching cases'], ['ptbxl', 'Practice ECGs']].map(([k, l]) => `<button class="cat-chip ${rxSrc === k ? 'active' : ''}" type="button" data-rxsrc="${k}">${l}</button>`).join('') + '<span class="rx-sep"></span>' : ''}
           ${[['all', 'All'], ['new', 'Unseen'], ['due', 'Due'], ['missed', 'Missed']].map(([k, l]) => `<button class="cat-chip ${rxFilter === k ? 'active' : ''}" type="button" data-rxf="${k}">${l}</button>`).join('')}
           <span class="rx-sep"></span>
           <select id="rxSysSel" class="rx-sel" aria-label="Topic area (reveals the answer category)"><option value="all">Any topic area (honest practice)</option>${sysChips.map(s => `<option value="${s.id}" ${rxSys === s.id ? 'selected' : ''}>${esc(s.label || s.short)}</option>`).join('')}</select>
@@ -11722,11 +11758,11 @@ const EXTEND = [
       return `<div class="sr-result sr-${m.grade}">
         <div class="sr-score">${m.grade === 'ok' ? '✓ Spot on' : m.grade === 'part' ? '◐ Partly right' : '✗ Key findings missed'}${pct !== null ? ` · ${m.hits.length}/${m.T.req.size} key findings` : ''}</div>
         <ul class="sr-list">
-          ${m.rhyOk !== null ? `<li class="${m.rhyOk ? 'ok' : 'bad'}">${m.rhyOk ? '✓' : '✗'} Rhythm: ${esc(RNAME[m.read.r])}${m.rhyOk ? '' : ' — answer: <strong>' + esc(RNAME[m.T.rhythm]) + '</strong>'}</li>` : (m.T.rhythm ? `<li class="bad">✗ Rhythm not chosen — answer: <strong>${esc(RNAME[m.T.rhythm])}</strong></li>` : m.read.r ? `<li class="warn">• Rhythm: ${esc(RNAME[m.read.r])} — ${m.T.source === 'ptbxl' ? 'PTB-XL gives no rhythm statement' : 'not part of the key diagnosis'} for this ECG, so it isn't marked: check it against the answer below</li>` : '')}
-          ${m.axOk !== null ? `<li class="${m.axOk ? 'ok' : 'bad'}">${m.axOk ? '✓' : '✗'} Axis: ${esc(ANAME[m.read.a])}${m.axOk ? '' : ' — answer: <strong>' + esc(ANAME[m.T.axis]) + '</strong>'}</li>` : (m.T.axis ? `<li class="bad">✗ Axis not chosen — answer: <strong>${esc(ANAME[m.T.axis])}</strong></li>` : m.read.a ? `<li class="warn">• Axis: ${esc(ANAME[m.read.a])} — PTB-XL gives no axis for this ECG, so it isn't marked</li>` : '')}
+          ${m.rhyOk !== null ? `<li class="${m.rhyOk ? 'ok' : 'bad'}">${m.rhyOk ? '✓' : '✗'} Rhythm: ${esc(RNAME[m.read.r])}${m.rhyOk ? '' : ' — answer: <strong>' + esc(RNAME[m.T.rhythm]) + '</strong>'}</li>` : (m.T.rhythm ? `<li class="bad">✗ Rhythm not chosen — answer: <strong>${esc(RNAME[m.T.rhythm])}</strong></li>` : m.read.r ? `<li class="warn">• Rhythm: ${esc(RNAME[m.read.r])} — ${m.T.source === 'ptbxl' ? "the cardiologist's report doesn't state the rhythm" : "the rhythm isn't part of this case's key diagnosis"}, so this wasn't marked — compare it with the ECG yourself</li>` : '')}
+          ${m.axOk !== null ? `<li class="${m.axOk ? 'ok' : 'bad'}">${m.axOk ? '✓' : '✗'} Axis: ${esc(ANAME[m.read.a])}${m.axOk ? '' : ' — answer: <strong>' + esc(ANAME[m.T.axis]) + '</strong>'}</li>` : (m.T.axis ? `<li class="bad">✗ Axis not chosen — answer: <strong>${esc(ANAME[m.T.axis])}</strong></li>` : m.read.a ? `<li class="warn">• Axis: ${esc(ANAME[m.read.a])} — the cardiologist's report doesn't state the axis, so this wasn't marked</li>` : '')}
           ${li(m.hits, 'ok', '✓')}${li(m.missed, 'bad', '✗ Missed:')}${li(m.over, 'warn', '⚠ Not on this ECG:')}${li(m.bonus, 'ok', '✓ Also acceptable:')}
         </ul>
-        <div class="muted sr-foot">Suggested grade: <strong>${m.grade === 'ok' ? 'Nailed it' : m.grade === 'part' ? 'Partly' : 'Missed'}</strong> (already applied — change it below if you disagree).</div>
+        <div class="muted sr-foot">Marked as <strong>${m.grade === 'ok' ? 'nailed it' : m.grade === 'part' ? 'partly right' : 'missed'}</strong>${rxExam ? '' : ' — disagree? See the end of the answer'}.</div>
       </div>`;
     }
     const _v11RenderCaseViewer = renderCaseViewer;
@@ -11913,6 +11949,7 @@ const EXTEND = [
     function endSession() {
       const s = sess; sess = null;
       if (!s) return;
+      rxCurrent = null;   // the session's last case is not "the case you were reading" in Practice
       routeLock++; switchMode('session'); routeLock--;
       setRoute('#/session', /^#\/session/.test(location.hash));
       const host = document.getElementById('sessionRoot');
@@ -11960,6 +11997,171 @@ const EXTEND = [
       });
       host.querySelectorAll('[data-wkf]').forEach(b => b.onclick = () => startSession({ kind: 'cases', finding: b.dataset.wkf, title: 'Focus: ' + FNAME[b.dataset.wkf] }));
     }
+
+
+    // =========================================================================
+    // v14 PRACTICE CASES — plain names, one "Check" flow, an answer that teaches,
+    // fair marking, full finding names, gain warning up front, first-time card
+    // =========================================================================
+    // full names on the buttons (and in results)
+    const FULL_NAME = {
+      rbbb: 'Right bundle branch block (RBBB)', irbbb: 'Incomplete right bundle branch block', lbbb: 'Left bundle branch block (LBBB)',
+      lafb: 'Left anterior fascicular block (LAFB)', lpfb: 'Left posterior fascicular block (LPFB)',
+      ivcd: 'Non-specific intraventricular conduction delay (IVCD)', wpw: 'Pre-excitation (WPW pattern)',
+      lvh: 'Left ventricular hypertrophy (LVH)', rvh: 'Right ventricular hypertrophy (RVH)', lowv: 'Low QRS voltage',
+      pac: 'Premature atrial beats (PACs)', pvc: 'Premature ventricular beats (PVCs)',
+      avr: 'ST elevation in aVR + widespread ST depression', isch: 'Ischaemic ST depression / T-wave inversion',
+      nablock: 'Sodium-channel blocker toxicity (e.g. TCA)', pe: 'Pulmonary embolism / RV strain', ber: 'Benign early repolarisation',
+      lytes: 'Other electrolyte problem (Ca, Mg)', dig: 'Digoxin effect / toxicity', omi: 'Occlusion MI pattern (hyperacute T, Wellens, de Winter…)'
+    };
+    FGROUPS.forEach(g => g.items.forEach(it => { if (FULL_NAME[it[0]]) { it[1] = FULL_NAME[it[0]]; FNAME[it[0]] = FULL_NAME[it[0]]; } }));
+
+    // where to look, for every rhythm / axis / finding — the teaching half of the answer
+    const LOOK = {
+      'r:sinus': 'A P wave before every QRS, upright in I and II and inverted in aVR; rate 60–100.',
+      'r:sbrad': 'Sinus P waves at a rate below 60.', 'r:stach': 'Sinus P waves at a rate above 100 — think about the cause.',
+      'r:af': 'Irregularly irregular R–R intervals with no organised P waves (look at V1 and II).',
+      'r:flutter': 'Saw-tooth flutter waves at about 300/min, best seen in II, III, aVF and V1.',
+      'r:svt': 'A regular narrow-complex tachycardia; hunt for P′ waves (hidden, retrograde or abnormal).',
+      'r:junct': 'Narrow QRS with absent or retrograde P waves (inverted in II).', 'r:vent': 'Wide QRS complexes not preceded by P waves.',
+      'r:paced': 'Sharp pacing spikes before the QRS (and/or P waves) with wide paced complexes.',
+      'a:normal': 'QRS mainly positive in both I and II (between −30° and +90°).', 'a:left': 'QRS positive in I but negative in II (beyond −30°).',
+      'a:right': 'QRS negative in I and positive in aVF (beyond +90°).', 'a:extreme': 'QRS negative in both I and aVF.',
+      avb1: 'PR interval longer than 200 ms (one big box) with every P wave conducted.',
+      avb2: 'Some P waves are not followed by a QRS — does the PR lengthen first (Mobitz I) or stay fixed (Mobitz II)?',
+      avb3: 'P waves and QRS complexes march independently (AV dissociation) with a slow escape rhythm.',
+      rbbb: 'QRS ≥ 120 ms with rSR′ in V1–V2 and a wide, slurred S wave in I and V6.', irbbb: 'rSR′ pattern in V1 with a QRS of 110–119 ms.',
+      lbbb: 'QRS ≥ 120 ms, broad notched R in I, aVL, V5–V6, deep QS or rS in V1; ST–T points opposite the QRS.',
+      lafb: 'Left axis (beyond −45°) with qR in aVL and rS in II, III and aVF.',
+      lpfb: 'Right axis (beyond +90°) with rS in I and aVL and qR in III and aVF — exclude RVH and lateral MI first.',
+      ivcd: 'QRS ≥ 110 ms that looks like neither a typical RBBB nor LBBB.', wpw: 'Short PR (< 120 ms) with a slurred delta-wave upstroke and a wide QRS.',
+      atrial: 'Left: broad, notched P in II and a deep negative end to the P in V1. Right: tall P (≥ 2.5 mm) in II.',
+      lvh: 'Tall voltages (e.g. S in V1 + R in V5/V6 ≥ 35 mm), often with lateral ST depression / T inversion ("strain").',
+      rvh: 'Dominant R wave in V1 with right axis deviation, often with T inversion in V1–V3.',
+      lowv: 'QRS smaller than 5 mm in every limb lead (and/or under 10 mm in every chest lead).',
+      mi_ant: 'Q waves or lost R waves across V1–V4 (anteroseptal: V1–V3).', mi_inf: 'Q waves, with or without ST/T changes, in II, III and aVF.',
+      mi_lat: 'Q waves or ST/T changes in I, aVL, V5 and V6.', mi_post: 'Tall R waves with ST depression in V1–V3 — the mirror image of a posterior infarct.',
+      omi: 'Hyperacute T waves, subtle ST elevation with reciprocal depression, or Wellens / de Winter T waves.',
+      avr: 'ST elevation in aVR with ST depression in most other leads.',
+      isch: 'ST depression or T-wave inversion in contiguous leads that fit one coronary territory.',
+      qwave: 'Q waves ≥ 40 ms wide or deeper than 25% of the R wave, in two neighbouring leads.',
+      aneur: 'ST elevation that persists, with Q waves, in the territory of an old infarct.',
+      pac: 'Early beats with a differently shaped P wave, usually followed by a normal narrow QRS.',
+      pvc: 'Early wide QRS with no P wave before it and a T wave pointing the other way.',
+      normal: 'Sinus rhythm, normal axis, normal intervals, normal R-wave progression and no ST/T changes.',
+      longqt: 'QTc above ~450 ms (men) / 460 ms (women): at normal rates the T wave ends past halfway between R waves.',
+      hyperk: 'Tall, peaked, narrow T waves; later flat P waves, a long PR and a wide QRS.', hypok: 'Flat T waves, ST depression and prominent U waves.',
+      lytes: 'Calcium: a long (low Ca) or short (high Ca) ST segment. Magnesium: like low K, with a long QT.',
+      dig: 'Sagging "reverse tick" ST depression with a short QT; toxicity adds ectopy and blocks.',
+      nablock: 'Wide QRS with a tall terminal R in aVR (> 3 mm) and sinus tachycardia.',
+      peric: 'Widespread concave ST elevation with PR depression (PR elevation in aVR).',
+      ber: 'Concave ST elevation with a notched J point, mostly V2–V5, in young people.',
+      brugada: 'Coved ST elevation ≥ 2 mm falling into an inverted T wave in V1–V2.',
+      pe: 'Sinus tachycardia and right heart strain: T inversion in V1–V3 and III, RBBB, S1Q3T3 (not specific).'
+    };
+    const LESSON_FOR = {
+      'r:sinus': 'nsr', 'r:sbrad': 'sinus_brady', 'r:stach': 'sinus_tach', 'r:af': 'afib', 'r:flutter': 'flutter', 'r:svt': 'focal_at', 'r:junct': 'junctional',
+      'r:vent': 'vt', 'r:paced': 'paced', axis: 'f_axis',
+      avb1: 'avb1', avb2: 'mobitz1', avb3: 'avb3', rbbb: 'rbbb', irbbb: 'rbbb', lbbb: 'lbbb', lafb: 'lafb', lpfb: 'x_lpfb', ivcd: 'f_qrs', wpw: 'wpw_sinus',
+      atrial: 'x_atrial', lvh: 'lvh', rvh: 'rvh', lowv: 'x_lowvolt', mi_ant: 'f_qrs', mi_inf: 'f_qrs', mi_lat: 'x_highlat', mi_post: 'post_stemi', omi: 'x_omi',
+      avr: 'left_main_avr', isch: 'x_nste', qwave: 'f_qrs', aneur: 'x_lvaneurysm', pac: 'pac_aberrant', pvc: 'pvc', normal: 'f_system', longqt: 'x_lqts',
+      hyperk: 'hyperk', hypok: 'hypok', lytes: 'hypoca', dig: 'digoxin', nablock: 'tca_tox', peric: 'pericarditis', ber: 'early_repol', brugada: 'brugada', pe: 'pe_s1q3t3'
+    };
+
+    // plain names: "Practice ECG 12" instead of "PTB-XL ECG 8305"
+    RCASES.filter(c => c.src === 'ptbxl').forEach((c, k) => { c.ptbNo = c.title.replace(/\D+/g, ''); c.title = 'Practice ECG ' + (k + 1); });
+
+    // fair marking: a "normal ECG" report implies sinus rhythm and a normal axis
+    const _v14CaseTruth = caseTruth;
+    caseTruth = function (c) {
+      const T = _v14CaseTruth(c);
+      if (c.src === 'ptbxl' && c.scp && 'NORM' in c.scp) {
+        if (!T.rhythm) { T.rhythm = 'sinus'; T.rhyImplied = true; }
+        if (!T.axis) { T.axis = 'normal'; T.axImplied = true; }
+        T.graded = true;
+      }
+      return T;
+    };
+
+    // the model read: what an expert would say, and where to look on this ECG
+    function modelReadHtml(c, T) {
+      const lesson = (k) => { const t = TOPIC_BY_ID[LESSON_FOR[k]]; return t ? `<button class="cat-chip mr-lesson" type="button" data-topic="${t.id}">Lesson: ${esc(t.name)} →</button>` : ''; };
+      const row = (h, name, look, k, extra) => `<li><div class="mr-h"><span class="mr-k">${h}</span> <strong>${esc(name)}</strong>${extra ? ` <span class="muted">${extra}</span>` : ''}</div>${look ? `<div class="mr-look">Where to look: ${esc(look)}</div>` : ''}${k ? lesson(k) : ''}</li>`;
+      const items = [];
+      items.push(T.rhythm ? row('Rhythm', RNAME[T.rhythm], LOOK['r:' + T.rhythm], 'r:' + T.rhythm, T.rhyImplied ? '(a normal ECG is in sinus rhythm)' : '')
+        : row('Rhythm', 'not stated in the report', 'Work it out yourself: P waves? regular? rate?', 'r:sinus'));
+      if (T.source === 'ptbxl') items.push(T.axis ? row('Axis', ANAME[T.axis], LOOK['a:' + T.axis], 'axis', T.axImplied ? '(a normal ECG has a normal axis)' : '')
+        : row('Axis', 'not stated in the report', 'Check leads I and aVF yourself.', 'axis'));
+      [...T.req].forEach(f => items.push(row('Finding', FNAME[f] || f, LOOK[f], f)));
+      [...T.opt].forEach(f => items.push(row('Also reported', FNAME[f] || f, LOOK[f], f, '(less certain or minor)')));
+      return `<div class="model-read"><div class="rx-label">Model read — how to read this ECG</div><ol class="mr-list">${items.join('')}</ol></div>`;
+    }
+    const _v14SrResultHtml = srResultHtml;
+    srResultHtml = function (m) {
+      const c = RCASE_BY_ID[rxCurrent];
+      return _v14SrResultHtml(m) + (c ? modelReadHtml(c, m.T) : '');
+    };
+
+    const INTRO_KEY = 'ecgStudio.caseIntro.v1';
+    const _v14RenderCaseViewer = renderCaseViewer;
+    renderCaseViewer = function (id) {
+      _v14RenderCaseViewer(id);
+      const c = RCASE_BY_ID[id];
+      if (!c || c.steps) return;
+      const root = document.getElementById('casesRoot');
+      const ptb = c.src === 'ptbxl';
+      const T = caseTruth(c);
+      // header: plain source name
+      if (ptb) { const sub = root.querySelector('.rx-title .muted'); if (sub) sub.textContent = "Real hospital ECG · cardiologist's report"; }
+      // the gain warning belongs on the ECG, before you read it
+      if (ptb && c.gain === 5) {
+        const figs = root.querySelector('.rx-figs');
+        if (figs) figs.insertAdjacentHTML('afterend', `<div class="gain-note"><strong>Half-size print (5 mm/mV).</strong> The complexes are tall, so they're drawn at half the usual size: double every height before judging voltage (e.g. LVH).</div>`);
+      }
+      // answer: plain heading, no coding jargon, no repeated gain note
+      const body = root.querySelector('.rx-answer-body');
+      if (ptb && body) {
+        body.querySelectorAll('p.muted').forEach(p => p.remove());
+        body.querySelectorAll('li').forEach(li => { if (/half standard gain/i.test(li.textContent)) li.remove(); });
+        const h = body.querySelector('p strong'); if (h && /PTB-XL/.test(h.textContent)) h.textContent = "The cardiologist's report:";
+      }
+      const rv = document.getElementById('rxReveal');
+      if (rv) rv.textContent = 'Show the answer';
+      const noteLbl = root.querySelector('label[for="rxNote"]'); if (noteLbl) noteLbl.textContent = 'Your notes (optional, saved on this phone)';
+      if (!T.graded) return;
+      // one flow: Check grades you and shows the answer; self-grading only if you disagree
+      if (rv) rv.hidden = true;
+      const chk = document.getElementById('srCheck');
+      if (chk && !chk.parentElement.querySelector('.sr-skip')) {
+        chk.textContent = 'Check my read';
+        chk.insertAdjacentHTML('afterend', '<button class="btn sr-skip" type="button">Not sure — just show the answer</button>');
+        chk.parentElement.querySelector('.sr-skip').onclick = () => {
+          const a = document.getElementById('rxAnswer'); a.hidden = false;
+          a.insertAdjacentHTML('afterbegin', `<div class="sr-result sr-miss"><div class="sr-score">Answer shown without marking</div><div class="muted sr-foot">Grade yourself at the end of the answer, so the case comes back at the right time.</div></div>` + modelReadHtml(c, T));
+          const dg = a.querySelector('.rx-disagree'); if (dg) { dg.open = true; dg.querySelector('summary').textContent = 'How did you do?'; }
+          bindFigs(a); a.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+      }
+      const grade = root.querySelector('.rx-grade');
+      if (grade && !rxExam && !grade.closest('.rx-disagree')) {
+        const d = document.createElement('details'); d.className = 'rx-disagree';
+        d.innerHTML = '<summary>Disagree with the marking? Grade it yourself</summary>';
+        grade.parentNode.insertBefore(d, grade); d.appendChild(grade);
+        const lbl = grade.querySelector('.rx-label'); if (lbl) lbl.remove();
+      }
+      // first time only: how this works
+      let seen = false; try { seen = !!localStorage.getItem(INTRO_KEY); } catch (e) {}
+      const work = root.querySelector('.rx-work');
+      if (!seen && work && !work.querySelector('.case-intro')) {
+        work.insertAdjacentHTML('afterbegin', `<div class="case-intro"><strong>How this works</strong><ol><li><b>Look</b> at the ECG — tap it to zoom.</li><li><b>Tap what you see</b>: rhythm${ptb ? ', axis' : ''} and any findings.</li><li><b>Check</b> — you're marked straight away and shown a model read with where to look.</li></ol><button class="btn btn-primary" type="button">Got it</button></div>`);
+        work.querySelector('.case-intro .btn').onclick = (e) => { try { localStorage.setItem(INTRO_KEY, '1'); } catch (er) {} e.currentTarget.closest('.case-intro').remove(); };
+      }
+    };
+    // lesson buttons inside the model read (added after Check)
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('.model-read [data-topic]');
+      if (b) { rxCurrent = null; openTopic(b.dataset.topic); }
+    });
 
     // =========================================================================
     // v8 PHONE APP — install prompt + "save everything for offline"
@@ -12087,7 +12289,7 @@ const EXTEND = [
       { id: 'learn', label: 'Learn', modes: ['learn', 'review', 'cards'], subs: [['learn', 'Pathway'], ['review', 'Quick review'], ['cards', 'Flashcards']] },
       { id: 'practice', label: 'Practice', modes: ['cases', 'quiz'], subs: [['cases', 'Real ECGs'], ['quiz', 'Simulated quiz']] },
       { id: 'library', label: 'Library', modes: ['notes', 'compare', 'tools'], subs: [['notes', 'LITFL notes'], ['compare', 'Compare'], ['tools', 'Bedside tools']] },
-      { id: 'studio', label: 'Studio', modes: ['studio'] }
+      { id: 'studio', label: 'Simulator', modes: ['studio'] }
     ];
     const NAV_OF = {};
     NAV.forEach(n => n.modes.forEach(m => { NAV_OF[m] = n; }));
@@ -12585,6 +12787,65 @@ const EXTEND = [
       v.prepend(nav);
     }
 
+    // =========================================================================
+    // v14 FIRST-TIME WELCOME — three short screens; Back or ✕ closes; Settings can show it again
+    // =========================================================================
+    const WELCOME_KEY = 'ecgStudio.welcome.v1';
+    const WELCOME = [
+      { h: 'Welcome to ECG Master Studio', b: `<p>Learn to read ECGs the way you will use them on the ward: short lessons, live simulated strips you can pause and measure, and hundreds of real ECGs to practise on.</p>
+          <p class="muted">Made for doctors in training. It works offline once installed. It is a learning tool, not for clinical decisions.</p>` },
+      { h: 'Five tabs at the bottom', b: `<ul class="wl-tabs">
+          <li>${svgIcon('today')}<div><strong>Today</strong> — your 15-minute daily session and anything due for review.</div></li>
+          <li>${svgIcon('learn')}<div><strong>Learn</strong> — the pathway from the basics (paper, leads, axis) to expert patterns, one lesson at a time.</div></li>
+          <li>${svgIcon('practice')}<div><strong>Practice</strong> — real ECGs to read and get marked on, plus a quiz on simulated strips.</div></li>
+          <li>${svgIcon('library')}<div><strong>Library</strong> — the full LITFL notes, side-by-side comparisons and bedside tools such as a QTc calculator.</div></li>
+          <li>${svgIcon('studio')}<div><strong>Simulator</strong> — live rhythms you can pause, measure with calipers and test with adenosine or atropine.</div></li></ul>` },
+      { h: 'Good to know', b: `<ul class="wl-tips">
+          <li><strong>‹ Back</strong> (top left) or swiping back always takes you one step back.</li>
+          <li><strong>Search</strong> (top right) finds any topic, note or case.</li>
+          <li>When you read a real ECG: <strong>look, tap what you see, then Check</strong> — you get marked and shown where to look.</li>
+          <li>Your progress stays <strong>on this phone</strong>. Back it up in Settings ⚙ before changing phones.</li>
+          <li>Add it to your home screen and save the ECGs for offline use in Settings ⚙.</li></ul>` }
+    ];
+    let wlStep = 0;
+    function showWelcome() {
+      let m = document.getElementById('welcomeModal');
+      if (!m) {
+        m = document.createElement('div');
+        m.id = 'welcomeModal'; m.className = 'modal-backdrop'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', 'Welcome');
+        m.innerHTML = '<div class="modal-card welcome-card"></div>';
+        document.body.appendChild(m);
+        OV.welcomeModal = { el: () => document.getElementById('welcomeModal'), open: (e) => e.classList.contains('open'), close: () => closeWelcome() };
+        OV_ORDER.unshift('welcomeModal');
+        ovObserver.observe(m, { attributes: true, attributeFilter: ['class'] });
+      }
+      wlStep = 0; drawWelcome(); m.classList.add('open');
+    }
+    function closeWelcome() {
+      try { localStorage.setItem(WELCOME_KEY, '1'); } catch (e) {}
+      const m = document.getElementById('welcomeModal'); if (m) m.classList.remove('open');
+    }
+    function drawWelcome() {
+      const card = document.querySelector('#welcomeModal .welcome-card'), w = WELCOME[wlStep], last = wlStep === WELCOME.length - 1;
+      card.innerHTML = `<div class="modal-head"><span class="muted">${wlStep + 1} of ${WELCOME.length}</span><button class="btn" type="button" data-wl="skip">${last ? '✕ Close' : 'Skip'}</button></div>
+        <h2 class="wl-title">${w.h}</h2><div class="wl-body">${w.b}</div>
+        <div class="wl-dots">${WELCOME.map((_, k) => `<i class="${k === wlStep ? 'on' : ''}"></i>`).join('')}</div>
+        <div class="wl-nav">${wlStep ? '<button class="btn" type="button" data-wl="prev">← Back</button>' : '<span></span>'}<button class="btn btn-primary" type="button" data-wl="next">${last ? 'Start learning →' : 'Next →'}</button></div>`;
+      card.querySelector('[data-wl="skip"]').onclick = closeWelcome;
+      card.querySelector('[data-wl="next"]').onclick = () => { if (last) { closeWelcome(); } else { wlStep++; drawWelcome(); } };
+      const pv = card.querySelector('[data-wl="prev"]'); if (pv) pv.onclick = () => { wlStep--; drawWelcome(); };
+    }
+    // Settings: show it again
+    const _v14RenderSettings = renderSettings;
+    renderSettings = function () {
+      _v14RenderSettings();
+      const host = document.getElementById('settingsRoot');
+      if (host && !host.querySelector('#wlAgain')) {
+        host.insertAdjacentHTML('beforeend', '<div class="panel set-card"><h3>Getting started</h3><p class="muted">A three-screen tour of the app and its five tabs.</p><button class="btn" type="button" id="wlAgain">Show the welcome again</button></div>');
+        document.getElementById('wlAgain').onclick = showWelcome;
+      }
+    };
+
     // ---- Start-up: honour the address (#/...), else Today ----
     const _v9Init = v6Init;
     v6Init = function () {
@@ -12602,6 +12863,8 @@ const EXTEND = [
       document.getElementById('appBackBtn').onclick = goBack;
       updateBack();
       syncTopbarH(); compactQuiz(); compareJumps(); updateFab();
+      let welcomed = true; try { welcomed = !!localStorage.getItem(WELCOME_KEY); } catch (e) {}
+      if (!welcomed) setTimeout(showWelcome, 300);
       shellReady = true;
       renderNav();
     };
