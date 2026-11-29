@@ -16,7 +16,7 @@
       { id: 'today', label: 'Today', modes: ['today', 'session'] },
       { id: 'learn', label: 'Learn', modes: ['learn', 'review', 'cards'], subs: [['learn', 'Pathway'], ['review', 'Quick review'], ['cards', 'Flashcards']] },
       { id: 'practice', label: 'Practice', modes: ['cases', 'quiz'], subs: [['cases', 'Real ECGs'], ['quiz', 'Simulated quiz']] },
-      { id: 'library', label: 'Library', modes: ['notes', 'compare', 'tools'], subs: [['notes', 'LITFL notes'], ['compare', 'Algorithms'], ['tools', 'Bedside tools']] },
+      { id: 'library', label: 'Library', modes: ['notes', 'compare', 'tools'], subs: [['notes', 'LITFL notes'], ['compare', 'Compare'], ['tools', 'Bedside tools']] },
       { id: 'studio', label: 'Studio', modes: ['studio'] }
     ];
     const NAV_OF = {};
@@ -26,7 +26,8 @@
     function renderNav() {
       const nav = document.getElementById('appNav');
       if (!nav) return;
-      const cur = NAV_OF[appMode];
+      // a real ECG inside the daily session still belongs to Today (no Practice tab, no sub-tabs)
+      const cur = appMode === 'cases' && inSessionCase() ? NAV_OF.today : NAV_OF[appMode];
       nav.innerHTML = NAV.map(n => `<button class="app-nav-btn ${cur && cur.id === n.id ? 'active' : ''}" type="button" data-nav="${n.id}" aria-label="${n.label}" ${cur && cur.id === n.id ? 'aria-current="page"' : ''}>${svgIcon(n.id)}<span>${n.label}</span></button>`).join('');
       nav.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => goNav(b.dataset.nav));
       const sub = document.getElementById('subNav');
@@ -47,11 +48,42 @@
       window.scrollTo(0, 0);
     }
 
-    // ---- Routing: every screen has a #/ address, so the phone's back button works ----
+    // ---- Routing: every screen AND every overlay is one step of history ----
+    // History entries carry state {i, ov, ovDepth, fromList, y}:
+    //   i        position in this app's history (0 = first entry; Back only goes back when i > 0)
+    //   ov       the overlay this entry belongs to (zoom, lead magnifier, drawer, lesson/notes/search sheet)
+    //   ovDepth  how many consecutive entries belong to that overlay (closing it steps back past all of them)
+    //   fromList a case opened from the case list (← All cases steps back instead of stacking a new entry)
+    //   y        scroll position of the screen, restored when you come back to it
+    // So the phone's Back / swipe-back and the in-app Back arrow always undo exactly one thing:
+    // close the zoom, close the notes, leave the case, return to the previous tab.
     const INITIAL_HASH = location.hash;  // captured before the engine's start-up selects a rhythm
     let routeLock = 0;
+    try { history.scrollRestoration = 'manual'; } catch (e) {}
+    const hs = () => history.state || {};
+    let lastHash = location.hash;
+    // where you were scrolled on this screen, as of the last frame (the new screen has already replaced it
+    // by the time its history step is added, so window.scrollY would be too late)
+    let lastScrollY = 0;
+    window.addEventListener('scroll', () => { lastScrollY = window.scrollY; }, { passive: true });
+    // …and at the moment of every tap, before the tapped button changes the screen
+    document.addEventListener('click', () => { lastScrollY = window.scrollY; }, true);
+    function pushEntry(url, extra) {
+      try {
+        history.replaceState(Object.assign({}, hs(), { y: lastScrollY }), '');
+        history.pushState(Object.assign({ i: (hs().i || 0) + 1 }, extra || {}), '', url);
+      } catch (e) {}
+      lastHash = location.hash;
+    }
+    function replaceEntry(url, extra) {
+      try { history.replaceState(Object.assign({ i: hs().i || 0 }, extra || {}), '', url); } catch (e) {}
+      lastHash = location.hash;
+    }
+    // the case on screen is the current item of a running daily session
+    const inSessionCase = () => !!(sess && rxCurrent && sess.items[sess.i] && sess.items[sess.i].t === 'case' && sess.items[sess.i].id === rxCurrent);
     function modeRoute(m) {
       const n = NAV_OF[m];
+      if (m === 'cases' && inSessionCase()) return '#/session';
       if (m === 'cases' && rxCurrent) return '#/case/' + rxCurrent;
       if (m === 'studio' && typeof currentId !== 'undefined') return '#/studio/' + currentId;
       if (m === 'review') return reviewCur ? '#/review/' + reviewCur : '#/learn/review';
@@ -60,11 +92,68 @@
       if (m === 'session') return '#/session';
       return n && n.subs ? `#/${n.id}/${m}` : '#/' + m;
     }
-    function setRoute(r, replace) {
-      if (routeLock || location.hash === r) return;
-      try { history[replace ? 'replaceState' : 'pushState'](null, '', r); } catch (e) {}
+
+    // ---- overlays ----
+    const OV = {
+      ecgZoomModal: { el: () => document.getElementById('ecgZoomModal'), open: (e) => e.classList.contains('open'), close: () => document.getElementById('ecgZoomModal').classList.remove('open') },
+      leadZoomModal: { el: () => document.getElementById('leadZoomModal'), open: (e) => e.classList.contains('open'), close: () => document.getElementById('leadZoomModal').classList.remove('open') },
+      drawer: { el: () => document.getElementById('librarySidebar'), open: (e) => e.classList.contains('drawer-open'), close: () => closeMobileDrawer() },
+      lessonModal: { el: () => document.getElementById('lessonModal'), open: (e) => e.classList.contains('open'), close: () => closeReader() }
+    };
+    const OV_ORDER = ['ecgZoomModal', 'leadZoomModal', 'drawer', 'lessonModal'];   // topmost first
+    const ovOpen = (id) => { const o = OV[id], e = o && o.el(); return !!(e && o.open(e)); };
+    const anyOverlay = () => OV_ORDER.find(ovOpen);
+    let backPending = false, backTimer = 0, queuedRoute = null, popClosing = false;
+    function stepBack(n) {
+      backPending = true;
+      clearTimeout(backTimer);
+      backTimer = setTimeout(() => { if (backPending) { backPending = false; flushRoute(); updateBack(); } }, 1200);
+      history.go(-n);
     }
-    const modalOpen = () => document.getElementById('lessonModal').classList.contains('open');
+    function flushRoute() { const q = queuedRoute; queuedRoute = null; if (q) setRoute(q[0], q[1], q[2]); }
+
+    function setRoute(r, replace, extra) {
+      if (routeLock) return;
+      if (backPending) { queuedRoute = [r, replace, extra]; return; }
+      const st = hs();
+      // the entry on top belongs to an overlay that has just been closed: the new screen takes its place
+      const stale = !!(st.ov && !ovOpen(st.ov));
+      if (stale) replace = true;
+      if (location.hash === r && !stale && (!extra || !extra.ov || st.ov === extra.ov)) { updateBack(); return; }
+      // browsers keep ~50 steps: past 12 notes deep, a new note replaces the last one instead of stacking
+      if (extra && extra.ov && st.ov === extra.ov && ovOpen(extra.ov) && !replace && (st.ovDepth || 1) >= 12) { replace = true; extra = Object.assign({}, extra, { ovDepth: st.ovDepth }); }
+      else if (extra && extra.ov && st.ov === extra.ov && ovOpen(extra.ov) && !replace) extra = Object.assign({}, extra, { ovDepth: (st.ovDepth || 1) + 1 });
+      else if (extra && extra.ov && replace && st.ov === extra.ov) extra = Object.assign({}, extra, { ovDepth: st.ovDepth || 1 });
+      replace ? replaceEntry(r, extra) : pushEntry(r, extra);
+      updateBack();
+    }
+    // watch every overlay: opening one adds a history step, closing it (✕, Esc, tapping outside, or code)
+    // removes that step again, so Back never has to be pressed twice
+    const ovWas = {};
+    function onOverlayChange() {
+      for (const id of OV_ORDER) {
+        const now = ovOpen(id);
+        if (now === !!ovWas[id]) continue;
+        ovWas[id] = now;
+        if (popClosing || routeLock) continue;
+        const st = hs();
+        if (now) {
+          if (st.ov !== id) pushEntry(location.hash, { ov: id, ovDepth: 1 });
+        } else {
+          if (id === 'lessonModal') document.getElementById('lessonModalBody').classList.remove('search-modal-card');
+          if (st.ov === id) {
+            const n = st.ovDepth || 1;
+            if ((st.i || 0) >= n) stepBack(n);
+            else replaceEntry(modeRoute(appMode));
+          } else if (id === 'lessonModal' && /^#\/(notes|read)\//.test(location.hash)) replaceEntry(modeRoute(appMode));
+        }
+      }
+      updateBack();
+    }
+    const ovObserver = new MutationObserver(onOverlayChange);
+    OV_ORDER.forEach(id => { const e = OV[id].el(); if (e) ovObserver.observe(e, { attributes: true, attributeFilter: ['class'] }); });
+
+    const modalOpen = () => ovOpen('lessonModal');
     function applyRoute() {
       const p = (location.hash || '').replace(/^#\/?/, '').split('/');
       routeLock++;
@@ -74,8 +163,13 @@
         else if (p[0] === 'review' && LITFL_NOTES[p[1]]) { openReview(p[1]); }
         else if (p[0] === 'learn' && p[1] === 'review') { reviewCur = null; switchMode('review'); }
         else if (p[0] === 'learn' && p[1] === 'cards') { deck = null; switchMode('cards'); }
-        else if (p[0] === 'session') { if (sess) runSession(); else switchMode('today'); }
-        else if (p[0] === 'notes' && LITFL_NOTES[p[1]]) { if (!document.getElementById('view-' + appMode)) switchMode('notes'); openNotes(p[1]); }
+        else if (p[0] === 'session') { if (sess) runSession(); else { switchMode('today'); replaceEntry('#/today'); } }
+        else if (p[0] === 'notes' && LITFL_NOTES[p[1]]) {
+          if (!document.getElementById('view-' + appMode)) switchMode('notes');
+          // stepping back through notes you followed by links keeps the "← previous" trail in step
+          if (modalOpen() && notesTrail.length && notesTrail[notesTrail.length - 1] === p[1]) { notesTrail.pop(); openNotes(p[1], true); }
+          else openNotes(p[1]);
+        }
         else if (p[0] === 'read' && TOPIC_BY_ID[p[1]]) { openReader(p[1]); }
         else if (p[0] === 'studio') { if (p[1] && DATA_BY_ID[p[1]]) selectRhythm(p[1]); switchMode('studio'); }
         else if ((p[0] === 'practice' || p[0] === 'library') && NAV_OF[p[1]]) { if (p[1] === 'cases') rxCurrent = null; switchMode(p[1]); }
@@ -84,11 +178,65 @@
         return true;
       } finally { routeLock--; }
     }
-    window.addEventListener('popstate', applyRoute);
+    window.addEventListener('popstate', () => {
+      const prev = lastHash; lastHash = location.hash;
+      popClosing = true; setTimeout(() => { popClosing = false; }, 0);
+      OV_ORDER.forEach(id => { ovWas[id] = ovOpen(id); });
+      if (backPending) { backPending = false; clearTimeout(backTimer); flushRoute(); setTimeout(() => { OV_ORDER.forEach(id => { ovWas[id] = ovOpen(id); }); }, 0); updateBack(); return; }
+      const st = hs();
+      // Back with an overlay open closes that overlay (and nothing else)
+      if (location.hash === prev) {
+        const top = OV_ORDER.find(id => ovOpen(id) && st.ov !== id);
+        if (top) { OV[top].close(); setTimeout(() => { OV_ORDER.forEach(id => { ovWas[id] = ovOpen(id); }); updateBack(); }, 0); return; }
+      } else {
+        ['ecgZoomModal', 'leadZoomModal', 'drawer'].forEach(id => { if (ovOpen(id)) OV[id].close(); });
+      }
+      applyRoute();
+      // landed on a step that belonged to an overlay which is no longer open (e.g. Forward): skip it
+      const s2 = hs();
+      if (s2.ov && !ovOpen(s2.ov) && (s2.i || 0) > 0) stepBack(1);
+      else if (s2.y != null) { const y = s2.y; window.scrollTo(0, y); requestAnimationFrame(() => { window.scrollTo(0, y); lastScrollY = y; }); }
+      setTimeout(() => { OV_ORDER.forEach(id => { ovWas[id] = ovOpen(id); }); updateBack(); }, 0);
+    });
+
+    // ---- in-app Back arrow (an installed iPhone app has no browser Back button) ----
+    function deepScreen() {
+      if (appMode === 'cases' && rxCurrent && !inSessionCase()) return () => { rxCurrent = null; renderCases(); window.scrollTo(0, 0); };
+      if (appMode === 'session') return () => switchMode('today');
+      if (appMode === 'cards' && deck) return () => { deck = null; renderCards(); window.scrollTo(0, 0); };
+      if (appMode === 'review' && reviewCur) return () => { reviewCur = null; renderReview(); window.scrollTo(0, 0); };
+      if (appMode === 'settings') return () => switchMode('today');
+      return null;
+    }
+    function updateBack() {
+      const b = document.getElementById('appBackBtn');
+      if (!b) return;
+      b.hidden = !deepScreen();
+      try { queueFab(); } catch (e) {}   // the floating ECG button reappears once an overlay closes
+    }
+    function goBack() {
+      const top = anyOverlay();
+      if (top) { OV[top].close(); return; }
+      if ((hs().i || 0) > 0) { history.back(); return; }
+      const up = deepScreen();
+      if (up) up();
+      updateBack();
+    }
+    // "← All cases" and "← previous note" step back through history when that is where they lead
+    document.addEventListener('click', (e) => {
+      const t = e.target.closest && e.target.closest('#rxBack, #lessonModalBody [data-back]');
+      if (!t || backPending) return;
+      const st = hs();
+      if (t.id === 'rxBack' ? (st.fromList && (st.i || 0) > 0) : (st.ov === 'lessonModal' && (st.ovDepth || 1) > 1)) {
+        e.stopImmediatePropagation(); e.preventDefault(); history.back();
+      }
+    }, true);
 
     const _v9SwitchMode = switchMode;
     switchMode = function (mode) {
       if (!document.getElementById('view-' + mode)) return;
+      // leaving a session's case: forget it, so Practice opens its own list (Resume on Today brings it back)
+      if (mode !== 'cases' && appMode === 'cases' && inSessionCase()) rxCurrent = null;
       _v9SwitchMode(mode);
       const n = NAV_OF[mode];
       if (n && n.subs) lastSub[n.id] = mode;
@@ -99,25 +247,30 @@
       if (mode === 'settings') renderSettings();
       renderNav();
       setRoute(modeRoute(mode));
+      updateBack();
+      setTimeout(updateFab, 0);
     };
     const _v9OpenCase = openCase;
-    openCase = function (id) { _v9OpenCase(id); setRoute('#/case/' + id); };
+    openCase = function (id) {
+      // case → case (◀ ▶, next case) replaces the step, so Back leaves the cases instead of replaying them
+      const wasCase = appMode === 'cases' && !!rxCurrent && /^#\/case\//.test(location.hash), fromList = appMode === 'cases' && !rxCurrent;
+      _v9OpenCase(id);
+      if (wasCase) setRoute('#/case/' + id, true, hs().fromList ? { fromList: true } : null);
+      else setRoute('#/case/' + id, false, fromList ? { fromList: true } : null);
+    };
     const _v9RenderCases = renderCases;
     // leaving a case for the list ("← All cases") swaps the address in place; opening the list normally pushes
-    renderCases = function () { _v9RenderCases(); if (appMode === 'cases' && !rxCurrent && /^#\/case\//.test(location.hash)) setRoute(modeRoute('cases'), true); };
+    renderCases = function () { _v9RenderCases(); if (appMode === 'cases' && !rxCurrent && /^#\/case\//.test(location.hash)) setRoute(modeRoute('cases'), true); updateBack(); };
     const _v9SelectRhythm = selectRhythm;
-    selectRhythm = function (id) { _v9SelectRhythm(id); if (appMode === 'studio' && shellReady) setRoute('#/studio/' + id, true); };
+    // changing rhythm inside Studio swaps the address; arriving in Studio is switchMode's job (a new step)
+    selectRhythm = function (id) { _v9SelectRhythm(id); if (appMode === 'studio' && shellReady && /^#\/studio\//.test(location.hash)) setRoute('#/studio/' + id, true); };
     let shellReady = false;
     const _v9OpenNotes = openNotes;
-    openNotes = function (slug, fromLink) { _v9OpenNotes(slug, fromLink); setRoute('#/notes/' + slug, !!fromLink && /^#\/notes\//.test(location.hash)); };
+    openNotes = function (slug, fromLink) { _v9OpenNotes(slug, fromLink); setRoute('#/notes/' + slug, false, { ov: 'lessonModal' }); };
     const _v9OpenReader = openReader;
-    openReader = function (id) { _v9OpenReader(id); setRoute('#/read/' + id); };
+    openReader = function (id) { _v9OpenReader(id); if (modalOpen()) setRoute('#/read/' + id, false, { ov: 'lessonModal' }); };
     const _v9CloseReader = closeReader;
-    closeReader = function () {
-      _v9CloseReader();
-      // replace (not history.back): callers often navigate straight after closing
-      if (/^#\/(notes|read)\//.test(location.hash)) setRoute(modeRoute(appMode), true);
-    };
+    closeReader = function () { _v9CloseReader(); };   // the overlay watcher removes the reader's history step
 
     // ---- Theme: Auto (follows the phone) / Light / Dark ----
     const THEME_KEY = 'ecgStudio.themePref';
@@ -205,17 +358,20 @@
         <div class="panel today-card prim sess-cta"><h3>Daily session</h3><div class="muted">~15 minutes: ${Math.min(8, cardsDue().length) || 'new'} flashcard${cardsDue().length === 1 ? '' : 's'} due + real ECGs to read, mixed and weighted to your weak spots.</div><button class="btn btn-primary" type="button" data-today="session">${sess ? 'Resume session (' + (sess.i + 1) + ' / ' + sess.items.length + ') →' : 'Start daily session →'}</button></div>
         <div class="today-grid">
           ${card(first ? 'Start learning' : 'Continue learning', `Next on your pathway: <strong>${esc(cont.name)}</strong>`, 'Open lesson →', 'continue', 'prim')}
-          ${card('Real ECG cases', casesDue.length ? `<strong>${casesDue.length}</strong> case${casesDue.length > 1 ? 's' : ''} due for review` : (nextCase ? `Next unseen: <strong>${esc(nextCase.title)}</strong>` : 'All cases attempted'), casesDue.length ? 'Review due cases' : 'Read a real ECG', casesDue.length ? 'casesdue' : 'nextcase')}
-          ${card('Simulated quiz', quizDue ? `<strong>${quizDue}</strong> rhythm${quizDue > 1 ? 's' : ''} due (spaced review)` : 'Read, diagnose and manage live strips', quizDue ? 'Review ' + quizDue + ' due' : 'Start quiz', 'quiz')}
-          ${recallDue.length ? card('Recall cards', 'Not yet nailed: ' + recallDue.map(t => `<button class="cat-chip" type="button" data-topic="${t.id}">${esc(t.name)}</button>`).join(' '), '', '') : ''}
-          ${lastCase ? card('Last case', `${esc(lastCase.title)} — ${esc(lastCase.label || '')}`, 'Open again', 'lastcase') : ''}
+          ${casesDue.length || quizDue || recallDue.length ? `<div class="panel today-card"><h3>Due for review</h3><div class="muted">Spaced repetition brings these back before you forget them.</div><div class="set-row">
+            ${casesDue.length ? `<button class="btn btn-primary" type="button" data-today="casesdue">${casesDue.length} real ECG${casesDue.length > 1 ? 's' : ''}</button>` : ''}
+            ${quizDue ? `<button class="btn btn-primary" type="button" data-today="quiz">${quizDue} rhythm${quizDue > 1 ? 's' : ''}</button>` : ''}</div>
+            ${recallDue.length ? `<div class="muted">Recall cards not yet nailed:</div><div class="set-row">${recallDue.map(t => `<button class="cat-chip" type="button" data-topic="${t.id}">${esc(t.name)}</button>`).join('')}</div>` : ''}</div>` : ''}
+          ${lastCase ? card('Pick up where you left off', `${esc(lastCase.title)} — ${esc(lastCase.label || '')}`, 'Open again', 'lastcase') : ''}
+        </div>
+        <details class="today-more" ${first ? 'open' : ''}><summary>More ways to practise</summary>
+        <div class="today-grid">
+          ${card('Real ECG cases', nextCase ? `Next unseen: <strong>${esc(nextCase.title)}</strong>` : 'All cases attempted', 'Read a real ECG', 'nextcase')}
+          ${card('Simulated quiz', 'Read, diagnose and manage live strips', 'Start quiz', 'quiz')}
           ${card('Quick review (LITFL)', `${REVIEW_ORDER.filter(x => reviewDone(x.slug)).length} / ${REVIEW_ORDER.length} topics reviewed — P wave, QRS, T wave, blocks, LVH…`, 'Review topics', 'review')}
           ${card('10-case blind exam', 'Real ECGs, answers hidden, graded at the end', 'Start exam', 'exam')}
-        </div>
+        </div></details>
         ${weaknessHtml()}
-        <div class="panel today-card"><h3>Find anything</h3>
-          <input id="todaySearch" class="nt-search" type="search" placeholder="Search topics, LITFL notes and cases (e.g. Brugada, aVR, hyperkalaemia)">
-          <div id="todayResults"></div></div>
         ${!isStandalone() || !OFF.files || OFF.stored !== (OFF.files || []).length ? `<div class="panel today-card"><h3>Use it offline</h3><div class="muted">Install the app and save all ECGs so it works with no signal.</div><button class="btn" type="button" data-today="settings">Install & offline settings</button></div>` : ''}`;
       const act = {
         continue: () => openTopic(cont.id),
@@ -230,7 +386,6 @@
       };
       host.querySelectorAll('[data-today]').forEach(b => b.onclick = () => act[b.dataset.today]());
       host.querySelectorAll('[data-topic]').forEach(b => b.onclick = () => openTopic(b.dataset.topic));
-      bindGlobalSearch(document.getElementById('todaySearch'), document.getElementById('todayResults'));
       bindWeakness(host);
     }
 
@@ -238,10 +393,12 @@
     function globalSearch(q) {
       q = q.trim().toLowerCase();
       if (q.length < 2) return null;
-      const topics = TOPICS.filter(t => t.name.toLowerCase().includes(q) || (LEARN[t.id] && v6SearchHit(t.id, q)) ||
-        ((FOUND_BY_ID[t.id] || EXT_BY_ID[t.id]) && JSON.stringify(FOUND_BY_ID[t.id] || EXT_BY_ID[t.id]).toLowerCase().includes(q))).slice(0, 12);
-      const notes = Object.entries(LITFL_NOTES).filter(([, n]) => notesSearchText(n).includes(q))
-        .sort((a, b) => (b[1].title.toLowerCase().includes(q) ? 1 : 0) - (a[1].title.toLowerCase().includes(q) ? 1 : 0)).slice(0, 12);
+      // rank: title starts with the words > a title word starts with them > title contains them > body text only
+      const rank = (title) => { const t = title.toLowerCase(); return t.startsWith(q) ? 0 : (' ' + t.replace(/[^a-z0-9]+/g, ' ')).includes(' ' + q) ? 1 : t.includes(q) ? 2 : 3; };
+      const byRank = (arr, title) => arr.map((x, k) => [x, rank(title(x)), k]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]);
+      const topics = byRank(TOPICS.filter(t => t.name.toLowerCase().includes(q) || (LEARN[t.id] && v6SearchHit(t.id, q)) ||
+        ((FOUND_BY_ID[t.id] || EXT_BY_ID[t.id]) && JSON.stringify(FOUND_BY_ID[t.id] || EXT_BY_ID[t.id]).toLowerCase().includes(q))), t => t.name).slice(0, 12);
+      const notes = byRank(Object.entries(LITFL_NOTES).filter(([, n]) => notesSearchText(n).includes(q)), e => e[1].title).slice(0, 12);
       // cases: match the vignette only (never the hidden diagnosis) unless already attempted
       const cases = RCASES.filter(c => (c.title + ' ' + c.vignette).toLowerCase().includes(q) || (caseState(c.id) && (c.label || '').toLowerCase().includes(q))).slice(0, 12);
       return { topics, notes, cases };
@@ -270,6 +427,94 @@
       if (off && appMode === 'settings') { off.innerHTML = offlineBarHtml(); bindOfflineBar(off); }
     };
 
+    // =========================================================================
+    // v13 USABILITY — floating "ECG / Strip" button, compact quiz settings, Compare jump row,
+    // top-bar height for the sticky sub-tabs
+    // =========================================================================
+    // the sticky sub-tabs / letter bars sit exactly under the top bar, whatever its height
+    function syncTopbarH() {
+      const tb = document.querySelector('.topbar');
+      if (tb) document.documentElement.style.setProperty('--topbar-h', tb.offsetHeight + 'px');
+    }
+    window.addEventListener('resize', syncTopbarH);
+
+    // While you work below the ECG (ticking findings, answering the quiz) it has scrolled away:
+    // a floating button brings it back — "ECG" opens the case's ECG full-screen, "Strip" scrolls to the live strip.
+    function fabTarget() {
+      if (appMode === 'cases' && rxCurrent) {
+        const img = document.querySelector('#casesRoot .rx-figs img[data-zoom], #casesRoot #rxSteps img[data-zoom]');
+        return img ? { el: img, label: 'ECG', go: () => openZoom(img.dataset.zoom, img.dataset.cap) } : null;
+      }
+      if (appMode === 'quiz') {
+        const host = document.getElementById('quizMonitorHost');
+        return host ? { el: host, label: 'Strip', go: () => window.scrollTo({ top: host.getBoundingClientRect().top + window.scrollY - (document.querySelector('.topbar').offsetHeight + 6), behavior: 'smooth' }) } : null;
+      }
+      return null;
+    }
+    let fabT = null, fabRaf = 0;
+    function updateFab() {
+      fabRaf = 0;
+      let fab = document.getElementById('ecgFab');
+      if (!fab) {
+        fab = document.createElement('button');
+        fab.id = 'ecgFab'; fab.type = 'button'; fab.className = 'ecg-fab'; fab.hidden = true;
+        fab.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h4l2-6 4 13 3-9 2 2h5"/></svg><span></span>';
+        fab.onclick = () => { if (fabT) fabT.go(); };
+        document.body.appendChild(fab);
+      }
+      fabT = fabTarget();
+      const tbH = (document.querySelector('.topbar') || { offsetHeight: 0 }).offsetHeight;
+      const away = fabT && fabT.el.getBoundingClientRect().bottom < tbH + 20;
+      fab.hidden = !away || !!anyOverlay();
+      // room under the page so the button never hides the last answer
+      document.body.classList.toggle('fab-room', !!fabT);
+      if (fabT) { fab.querySelector('span').textContent = fabT.label; fab.setAttribute('aria-label', fabT.label === 'ECG' ? 'Show the ECG full-screen' : 'Back to the live strip'); }
+    }
+    const queueFab = () => { if (!fabRaf) fabRaf = requestAnimationFrame(updateFab); };
+    window.addEventListener('scroll', queueFab, { passive: true });
+    document.addEventListener('click', () => setTimeout(updateFab, 60));
+
+    // quiz: the three format menus fold into one "Quiz settings" row; New Case comes first
+    function compactQuiz() {
+      const tr = document.querySelector('#view-quiz .toolbar-right');
+      if (!tr || tr.querySelector('.quiz-settings')) return;
+      const sels = ['quizMode', 'quizOrder', 'quizFilter'].map(id => document.getElementById(id)).filter(Boolean);
+      const box = document.createElement('details');
+      box.className = 'quiz-settings';
+      box.innerHTML = '<summary><span>Quiz settings</span><span class="muted qs-sum"></span></summary><div class="qs-body"></div>';
+      sels.forEach(sel => { sel.style.width = '100%'; box.querySelector('.qs-body').appendChild(sel); sel.addEventListener('change', sumQuiz); });
+      tr.prepend(box);
+      const next = document.getElementById('quizNextBtn');
+      if (next) tr.prepend(next);
+      sumQuiz();
+    }
+    function sumQuiz() {
+      const el = document.querySelector('#view-quiz .qs-sum');
+      if (!el) return;
+      const t = id => { const s = document.getElementById(id); return s ? s.options[s.selectedIndex].text.replace(/:.*$/, '') : ''; };
+      el.textContent = [t('quizMode'), t('quizOrder'), t('quizFilter')].join(' · ');
+    }
+
+    // Compare: one row of shortcuts to the four sections of this long page
+    function compareJumps() {
+      const v = document.getElementById('view-compare');
+      if (!v || v.querySelector('.cmp-jump')) return;
+      const heads = [...v.querySelectorAll('h2, h3')].filter(h => h.closest('.panel'));
+      const names = ['Side-by-side', 'Algorithm', 'SVT matrix', 'Blocks & patterns'];
+      const nav = document.createElement('nav');
+      nav.className = 'cmp-jump';
+      nav.setAttribute('aria-label', 'Sections');
+      heads.slice(0, 4).forEach((h, k) => {
+        const panel = h;   // the four sections share one panel: jump to each heading
+        panel.id = panel.id || 'cmpSec' + k;
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'cat-chip'; b.textContent = names[k] || h.textContent.trim().slice(0, 24);
+        b.onclick = () => window.scrollTo({ top: panel.getBoundingClientRect().top + window.scrollY - (document.querySelector('.topbar').offsetHeight + (document.getElementById('subNav').offsetHeight || 0) + 8), behavior: 'smooth' });
+        nav.appendChild(b);
+      });
+      v.prepend(nav);
+    }
+
     // ---- Start-up: honour the address (#/...), else Today ----
     const _v9Init = v6Init;
     v6Init = function () {
@@ -277,9 +522,16 @@
       document.getElementById('settingsBtn').onclick = () => switchMode('settings');
       document.getElementById('searchBtn').onclick = () => openSearch();
       const hadRoute = /^#\//.test(INITIAL_HASH);
-      if (hadRoute) { try { history.replaceState(null, '', INITIAL_HASH); } catch (e) {} }
+      const keepI = hs().i || 0;   // a reload keeps its place in history
+      if (hadRoute) replaceEntry(INITIAL_HASH, { i: keepI });
       routeLock++; try { _v9Init(); } finally { routeLock--; }
-      if (!(hadRoute && applyRoute())) { routeLock++; switchMode('today'); routeLock--; setRoute('#/today', true); }
+      if (!(hadRoute && applyRoute())) { routeLock++; switchMode('today'); routeLock--; replaceEntry('#/today', { i: keepI }); }
+      // a notes / lesson address opened directly: its sheet is this history step
+      if (modalOpen()) replaceEntry(location.hash, { i: keepI, ov: 'lessonModal', ovDepth: 1 });
+      OV_ORDER.forEach(id => { ovWas[id] = ovOpen(id); });
+      document.getElementById('appBackBtn').onclick = goBack;
+      updateBack();
+      syncTopbarH(); compactQuiz(); compareJumps(); updateFab();
       shellReady = true;
       renderNav();
     };
@@ -338,6 +590,8 @@
       bindGlobalSearch(document.getElementById('gsInput'), document.getElementById('gsOut'));
       // results open other screens: close the search first
       document.getElementById('gsOut').addEventListener('click', (e) => { if (e.target.closest('[data-gtopic],[data-gcase]')) modal.classList.remove('open'); }, true);
+      body.classList.add('search-modal-card');
       modal.classList.add('open'); modal.scrollTop = 0;
-      setTimeout(() => document.getElementById('gsInput').focus(), 50);
+      // focus inside the tap itself: iPhone only raises the keyboard for a focus made during the tap
+      document.getElementById('gsInput').focus();
     }

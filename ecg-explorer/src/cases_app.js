@@ -120,6 +120,10 @@
 
     // ---- Case library & viewer ----
     let rxQuery = '', rxSrc = 'all', rxFilter = 'all', rxSys = 'all', rxCurrent = null, rxExam = null;
+    // the list shows RX_PAGE cases at a time ("Show more"); filters live in one collapsible row
+    const RX_PAGE = 30;
+    let rxShow = RX_PAGE, rxFiltersOpen = false;
+    const rxResetPage = () => { rxShow = RX_PAGE; };
     const READ_STEPS = ['Rate', 'Rhythm', 'Axis', 'PR', 'QRS', 'ST', 'T / U', 'QT', 'Final dx'];
 
     function renderCases() {
@@ -164,14 +168,15 @@
           <input id="rxSearch" class="nt-search" type="search" placeholder="Search cases (vignette, e.g. syncope, chest pain)" value="${esc(rxQuery)}">
           <div class="rx-viewtog" role="group" aria-label="View"><button class="btn ${rxView === 'list' ? 'btn-primary' : ''}" type="button" data-rxview="list" aria-label="Compact list">☰ List</button><button class="btn ${rxView === 'cards' ? 'btn-primary' : ''}" type="button" data-rxview="cards" aria-label="Cards with ECG thumbnails">▦ Cards</button></div>
         </div>
+        <details class="rx-filterbox" ${rxFiltersOpen ? 'open' : ''}><summary><span>Filters</span><span class="muted rx-filtersum">${esc([rxSrc !== 'all' ? (rxSrc === 'ptbxl' ? 'PTB-XL' : 'LITFL') : '', rxFilter !== 'all' ? ({ new: 'Unseen', due: 'Due', missed: 'Missed' })[rxFilter] : '', rxSys !== 'all' ? 'topic area' : ''].filter(Boolean).join(' · ') || 'All cases')}</span></summary>
         <div class="rx-filters">
           ${nP ? [['all', 'All sources'], ['litfl', 'LITFL cases'], ['ptbxl', 'PTB-XL practice']].map(([k, l]) => `<button class="cat-chip ${rxSrc === k ? 'active' : ''}" type="button" data-rxsrc="${k}">${l}</button>`).join('') + '<span class="rx-sep"></span>' : ''}
           ${[['all', 'All'], ['new', 'Unseen'], ['due', 'Due'], ['missed', 'Missed']].map(([k, l]) => `<button class="cat-chip ${rxFilter === k ? 'active' : ''}" type="button" data-rxf="${k}">${l}</button>`).join('')}
           <span class="rx-sep"></span>
           <select id="rxSysSel" class="rx-sel" aria-label="Topic area (reveals the answer category)"><option value="all">Any topic area (honest practice)</option>${sysChips.map(s => `<option value="${s.id}" ${rxSys === s.id ? 'selected' : ''}>${esc(s.label || s.short)}</option>`).join('')}</select>
-        </div>
+        </div></details>
         <p class="muted rx-spoiler-note">${list.length} case${list.length === 1 ? '' : 's'}${rxSys !== 'all' ? ' · topic filter reveals the answer category' : ''}</p>
-        <div class="rx-grid ${rxView === 'list' ? 'rx-list' : ''}">${list.map(c => {
+        <div class="rx-grid ${rxView === 'list' ? 'rx-list' : ''}">${list.slice(0, rxShow).map(c => {
           const s = caseState(c.id);
           return `<button class="rx-card" type="button" data-case="${c.id}">
             ${rxView === 'list' ? '' : (() => { const q = c.images.find(i => i.where === 'q') || c.images[0]; return q ? `<img loading="lazy" referrerpolicy="no-referrer" src="${esc(imgUrl(q.src))}" alt="ECG thumbnail" onerror="this.style.visibility='hidden'">` : '<div class="rx-card-noimg">ECG case</div>'; })()}
@@ -179,14 +184,22 @@
             <div class="rx-card-vig">${esc(c.vignette.slice(0, 110))}${c.vignette.length > 110 ? '…' : ''}</div>
             ${s ? `<div class="rx-card-dx">${esc(c.label)}</div>` : ''}</div></button>`;
         }).join('') || '<p class="muted">No cases match this filter.</p>'}</div>
+        ${list.length > rxShow ? `<button class="btn rx-more" type="button" id="rxMore">Show ${Math.min(RX_PAGE, list.length - rxShow)} more <span class="muted">(${list.length - rxShow} left)</span></button>` : ''}
         <div class="muted learn-foot">Cases from the <a href="https://litfl.com/top-100/ecg/" target="_blank" rel="noopener noreferrer">LITFL Top 100 ECG</a> series by Ed Burns, Robert Buttner and colleagues, licensed CC BY-NC-SA 4.0. Images and interpretations are LITFL's; this app adds the checklist, grading and topic links.${nP ? '<br>' + PTB_NOTE : ''}</div>`;
       host.querySelectorAll('[data-case]').forEach(b => b.onclick = () => openCase(b.dataset.case));
-      host.querySelectorAll('[data-rxsrc]').forEach(b => b.onclick = () => { rxSrc = b.dataset.rxsrc; renderCases(); });
-      host.querySelectorAll('[data-rxf]').forEach(b => b.onclick = () => { rxFilter = b.dataset.rxf; renderCases(); });
-      document.getElementById('rxSysSel').onchange = (e) => { rxSys = e.target.value; renderCases(); };
+      host.querySelectorAll('[data-rxsrc]').forEach(b => b.onclick = () => { rxSrc = b.dataset.rxsrc; rxResetPage(); renderCases(); });
+      host.querySelectorAll('[data-rxf]').forEach(b => b.onclick = () => { rxFilter = b.dataset.rxf; rxResetPage(); renderCases(); });
+      document.getElementById('rxSysSel').onchange = (e) => { rxSys = e.target.value; rxResetPage(); renderCases(); };
+      const fb = host.querySelector('.rx-filterbox');
+      fb.ontoggle = () => { rxFiltersOpen = fb.open; };
+      const more = document.getElementById('rxMore');
+      if (more) more.onclick = () => {
+        const y = window.scrollY; rxShow += RX_PAGE; renderCases(); window.scrollTo(0, y);
+        const cards = host.querySelectorAll('.rx-card'); const first = cards[rxShow - RX_PAGE]; if (first) first.focus({ preventScroll: true });
+      };
       host.querySelectorAll('[data-rxview]').forEach(b => b.onclick = () => { learnState.rxView = b.dataset.rxview; saveLearn(); renderCases(); });
       const rs = document.getElementById('rxSearch');
-      rs.oninput = () => { rxQuery = rs.value; const pos = rs.selectionStart; renderCases(); const r2 = document.getElementById('rxSearch'); if (r2) { r2.focus(); r2.setSelectionRange(pos, pos); } };
+      rs.oninput = () => { rxQuery = rs.value; rxResetPage(); const pos = rs.selectionStart; renderCases(); const r2 = document.getElementById('rxSearch'); if (r2) { r2.focus(); r2.setSelectionRange(pos, pos); } };
       document.getElementById('rxNextNew').onclick = () => { const c = POOL.find(x => !caseState(x.id)) || POOL[0]; openCase(c.id); };
       document.getElementById('rxDue').onclick = () => {
         const due = POOL.filter(c => { const s = caseState(c.id); return s && s.due <= Date.now(); });

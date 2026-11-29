@@ -202,8 +202,9 @@ LESSON_MODAL = """    <!-- v6 Reading-lesson modal -->
         <div class="zoom-bar"><span id="ecgZoomCap"></span><span class="spacer"></span>
           <button id="ecgZoomOut" class="btn" type="button" aria-label="Zoom out">−</button>
           <button id="ecgZoomIn" class="btn" type="button" aria-label="Zoom in">+</button>
-          <button id="ecgZoomClose" class="btn" type="button">Close (Esc)</button></div>
+          <button id="ecgZoomClose" class="btn btn-primary zoom-close" type="button" aria-label="Close zoom">✕ Close</button></div>
         <div id="ecgZoomStage"><img id="ecgZoomImg" alt="ECG" draggable="false" referrerpolicy="no-referrer"></div>
+        <div class="zoom-hint">Pinch or double-tap to zoom · drag to move · Back or ✕ to close</div>
       </div>
     </div>
 
@@ -325,6 +326,13 @@ def build():
                  '<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
                  '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>', "app nav")
     html = patch(html, '<div class="brand-title">ECG &amp; Arrhythmia Master Studio</div>', '<div class="brand-title">ECG Master Studio</div>', "short title")
+    html = patch(html, '<button id="zoomCloseBtn" class="btn" type="button">Close (Esc)</button>',
+                 '<button id="zoomCloseBtn" class="btn" type="button">✕ Close</button>', "lead zoom close label")
+    # in-app Back (an installed iPhone app has no browser back button)
+    html = patch(html, '<header class="topbar">\n      <div class="brand">',
+                 '<header class="topbar">\n      <button id="appBackBtn" class="btn icon-btn app-back" type="button" aria-label="Back" title="Back" hidden>'
+                 '<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>\n'
+                 '      <div class="brand">', "back button")
 
     # Replace the 4 static cards with the lesson panel (same element IDs kept)
     start = html.index("          <!-- 4 Structured Breakdown Cards -->")

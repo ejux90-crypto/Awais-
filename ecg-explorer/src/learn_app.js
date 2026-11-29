@@ -284,6 +284,8 @@
     }
 
     // ---- Learn (pathway) view ----
+    // each level folds; the level you're working on starts open (your choices are kept while the app is open)
+    const lvlOpen = {};
     function renderLearn() {
       const host = document.getElementById('learnRoot');
       if (!host) return;
@@ -323,8 +325,10 @@
       [1, 2, 3, 4].forEach(lvl => {
         const lv = TOPICS.filter(t => t.lvl === lvl);
         const done = lv.filter(t => topicStatus(t.id) !== 'new').length;
-        html += `<section class="panel level-sec" id="level-${lvl}">
-          <div class="level-head"><h3><span class="lvl-badge lvl-${lvl}">L${lvl}</span> ${LVL_NAME[lvl]}</h3><span class="muted">${done} / ${lv.length} started</span></div>
+        const open = lvl in lvlOpen ? lvlOpen[lvl] : lvl === cont.lvl;
+        html += `<details class="panel level-sec" id="level-${lvl}" data-lvl="${lvl}" ${open ? 'open' : ''}>
+          <summary class="level-head"><h3><span class="lvl-badge lvl-${lvl}">L${lvl}</span> ${LVL_NAME[lvl]}</h3><span class="muted">${done} / ${lv.length} started</span>
+            <span class="level-bar" aria-hidden="true"><span style="width:${Math.round(100 * done / lv.length)}%"></span></span></summary>
           <p class="muted level-blurb">${LVL_BLURB[lvl]}</p>`;
         SYS.forEach(s => {
           const items = lv.filter(t => t.sys === s.id);
@@ -336,12 +340,13 @@
                 <i class="tc-dot st-${st}"></i><span class="tc-name">${esc(t.name)}</span><span class="tc-kind">${t.kind === 'sim' ? 'Live ECG' : 'Reading'}</span></button>`;
             }).join('') + '</div></div>';
         });
-        html += '</section>';
+        html += '</details>';
       });
       html += `<div class="muted learn-foot">Learning points adapted from the <a href="https://litfl.com/ecg-library/" target="_blank" rel="noopener noreferrer">LITFL ECG Library</a> (CC BY-NC-SA 4.0); progress is saved only in this browser. Educational use only — drug doses and energies must be checked against your local protocol.</div>`;
       host.innerHTML = html;
       host.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openTopic(b.dataset.open));
-      host.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => document.getElementById('level-' + b.dataset.jump).scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      host.querySelectorAll('details.level-sec').forEach(d => d.ontoggle = () => { lvlOpen[d.dataset.lvl] = d.open; });
+      host.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { const d = document.getElementById('level-' + b.dataset.jump); d.open = true; lvlOpen[b.dataset.jump] = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
       document.getElementById('learnContinue').onclick = () => openTopic(cont.id);
       document.getElementById('learnDue').onclick = () => { document.getElementById('quizOrder').value = 'smart'; switchMode('quiz'); };
       document.getElementById('learnCases').onclick = () => { rxCurrent = null; switchMode('cases'); };

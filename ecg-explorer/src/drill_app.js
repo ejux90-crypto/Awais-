@@ -122,8 +122,8 @@
       return `<div class="sr-result sr-${m.grade}">
         <div class="sr-score">${m.grade === 'ok' ? '✓ Spot on' : m.grade === 'part' ? '◐ Partly right' : '✗ Key findings missed'}${pct !== null ? ` · ${m.hits.length}/${m.T.req.size} key findings` : ''}</div>
         <ul class="sr-list">
-          ${m.rhyOk !== null ? `<li class="${m.rhyOk ? 'ok' : 'bad'}">${m.rhyOk ? '✓' : '✗'} Rhythm: ${esc(RNAME[m.read.r])}${m.rhyOk ? '' : ' — answer: <strong>' + esc(RNAME[m.T.rhythm]) + '</strong>'}</li>` : (m.T.rhythm ? `<li class="bad">✗ Rhythm not chosen — answer: <strong>${esc(RNAME[m.T.rhythm])}</strong></li>` : '')}
-          ${m.axOk !== null ? `<li class="${m.axOk ? 'ok' : 'bad'}">${m.axOk ? '✓' : '✗'} Axis: ${esc(ANAME[m.read.a])}${m.axOk ? '' : ' — answer: <strong>' + esc(ANAME[m.T.axis]) + '</strong>'}</li>` : (m.T.axis ? `<li class="bad">✗ Axis not chosen — answer: <strong>${esc(ANAME[m.T.axis])}</strong></li>` : '')}
+          ${m.rhyOk !== null ? `<li class="${m.rhyOk ? 'ok' : 'bad'}">${m.rhyOk ? '✓' : '✗'} Rhythm: ${esc(RNAME[m.read.r])}${m.rhyOk ? '' : ' — answer: <strong>' + esc(RNAME[m.T.rhythm]) + '</strong>'}</li>` : (m.T.rhythm ? `<li class="bad">✗ Rhythm not chosen — answer: <strong>${esc(RNAME[m.T.rhythm])}</strong></li>` : m.read.r ? `<li class="warn">• Rhythm: ${esc(RNAME[m.read.r])} — ${m.T.source === 'ptbxl' ? 'PTB-XL gives no rhythm statement' : 'not part of the key diagnosis'} for this ECG, so it isn't marked: check it against the answer below</li>` : '')}
+          ${m.axOk !== null ? `<li class="${m.axOk ? 'ok' : 'bad'}">${m.axOk ? '✓' : '✗'} Axis: ${esc(ANAME[m.read.a])}${m.axOk ? '' : ' — answer: <strong>' + esc(ANAME[m.T.axis]) + '</strong>'}</li>` : (m.T.axis ? `<li class="bad">✗ Axis not chosen — answer: <strong>${esc(ANAME[m.T.axis])}</strong></li>` : m.read.a ? `<li class="warn">• Axis: ${esc(ANAME[m.read.a])} — PTB-XL gives no axis for this ECG, so it isn't marked</li>` : '')}
           ${li(m.hits, 'ok', '✓')}${li(m.missed, 'bad', '✗ Missed:')}${li(m.over, 'warn', '⚠ Not on this ECG:')}${li(m.bonus, 'ok', '✓ Also acceptable:')}
         </ul>
         <div class="muted sr-foot">Suggested grade: <strong>${m.grade === 'ok' ? 'Nailed it' : m.grade === 'part' ? 'Partly' : 'Missed'}</strong> (already applied — change it below if you disagree).</div>
@@ -285,9 +285,15 @@
         renderCard(host, CARD_BY_ID[it.id], (g) => { sess.res.push({ t: 'card', id: it.id, ok: g !== 'again' }); sess.i++; runSession(); window.scrollTo(0, 0); }, sessBar());
         host.querySelector('[data-sessend]').onclick = endSession;
       } else {
-        openCase(it.id);
-        document.getElementById('casesRoot').insertAdjacentHTML('afterbegin', sessBar());
-        document.querySelector('#casesRoot [data-sessend]').onclick = endSession;
+        // the whole session is ONE history step (#/session): Back leaves the session, it doesn't replay its cases
+        routeLock++; try { openCase(it.id); } finally { routeLock--; }
+        setRoute('#/session', /^#\/session/.test(location.hash));
+        const root = document.getElementById('casesRoot');
+        root.insertAdjacentHTML('afterbegin', sessBar());
+        root.querySelector('[data-sessend]').onclick = endSession;
+        // inside a session the case list / ◀ ▶ would silently leave it: End is the way out
+        root.querySelectorAll('#rxBack, .rx-nav').forEach(el => { el.hidden = true; el.style.display = 'none'; });
+        renderNav();
       }
       window.scrollTo(0, 0);
     }
@@ -308,6 +314,7 @@
       const s = sess; sess = null;
       if (!s) return;
       routeLock++; switchMode('session'); routeLock--;
+      setRoute('#/session', /^#\/session/.test(location.hash));
       const host = document.getElementById('sessionRoot');
       const cardsOk = s.res.filter(r => r.t === 'card' && r.ok).length, cardsN = s.res.filter(r => r.t === 'card').length;
       const casesOk = s.res.filter(r => r.t === 'case' && r.ok).length, casesN = s.res.filter(r => r.t === 'case').length;
@@ -315,7 +322,7 @@
         <p>Flashcards: <strong>${cardsOk} / ${cardsN}</strong> recalled · Real ECGs: <strong>${casesOk} / ${casesN}</strong> nailed</p>
         <div class="set-row"><button class="btn btn-primary" type="button" data-again>Another session</button><button class="btn" type="button" data-home>Back to Today</button></div></div>`;
       host.querySelector('[data-again]').onclick = () => startSession();
-      host.querySelector('[data-home]').onclick = () => switchMode('today');
+      host.querySelector('[data-home]').onclick = () => { routeLock++; switchMode('today'); routeLock--; setRoute('#/today', true); };
     }
 
     // ---- 4. Weakness map ----
@@ -337,7 +344,7 @@
       const anyRead = rows.some(r => r.n), anyKnow = know.some(r => r.n);
       return `<div class="panel today-card wk"><h3>Your strengths & weak spots</h3>
         ${anyRead || anyKnow ? '' : '<p class="muted">Do a few structured reads and flashcards — your accuracy by area will appear here, and tapping an area starts practice targeted at it.</p>'}
-        ${anyRead ? `<div class="rx-label">Reading real ECGs (structured reads)</div>${rows.map(bar).join('')}` : ''}
+        ${anyRead ? `<div class="rx-label">Reading real ECGs (structured reads)</div>${rows.filter(r => r.n).map(bar).join('')}${rows.some(r => !r.n) ? `<p class="muted wk-untried">Not practised yet: ${rows.filter(r => !r.n).map(r => esc(r.label)).join(', ')}.</p>` : ''}` : ''}
         ${worst.length ? `<div class="wk-worst muted">Most missed: ${worst.map(f => `<button class="cat-chip" type="button" data-wkf="${f}">${esc(FNAME[f] || f)} ${Math.round(100 * stats().f[f][0] / stats().f[f][1])}%</button>`).join(' ')}</div>` : ''}
         ${anyKnow ? `<div class="rx-label" style="margin-top:10px">Knowledge (LITFL flashcards)</div>${know.filter(r => r.n).map(bar).join('')}` : ''}
       </div>`;

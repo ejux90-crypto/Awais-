@@ -90,9 +90,15 @@
           </div>
         </div>
         ${q ? `<p class="muted">${list.length} page${list.length === 1 ? '' : 's'} mention “${esc(notesQuery)}”.</p>` : ''}
-        <div class="nt-list">${Object.keys(groups).sort().map(L => `<div class="nt-group"><div class="nt-letter">${L}</div>${groups[L].map(([s, n]) => `<button class="nt-item" type="button" data-notes="${s}"><span>${esc(n.title)}</span>${n.images.length ? `<span class="muted">${n.images.length} ECG${n.images.length > 1 ? 's' : ''}</span>` : ''}</button>`).join('')}</div>`).join('') || '<p class="muted">No pages match.</p>'}</div>
+        ${q ? '' : `<nav class="az-bar" aria-label="Jump to letter">${Object.keys(groups).sort().map(L => `<button type="button" data-az="${L}">${L}</button>`).join('')}</nav>`}
+        <div class="nt-list">${Object.keys(groups).sort().map(L => `<div class="nt-group" id="ntL-${L === '#' ? 'num' : L}"><div class="nt-letter">${L}</div>${groups[L].map(([s, n]) => `<button class="nt-item" type="button" data-notes="${s}"><span>${esc(n.title)}</span>${n.images.length ? `<span class="muted">${n.images.length} ECG${n.images.length > 1 ? 's' : ''}</span>` : ''}</button>`).join('')}</div>`).join('') || '<p class="muted">No pages match.</p>'}</div>
         <div class="muted learn-foot">${NOTES_CC}</div>`;
       host.querySelectorAll('[data-notes]').forEach(b => b.onclick = () => openNotes(b.dataset.notes));
+      host.querySelectorAll('[data-az]').forEach(b => b.onclick = () => {
+        const g = document.getElementById('ntL-' + (b.dataset.az === '#' ? 'num' : b.dataset.az));
+        const bar = host.querySelector('.az-bar');
+        if (g) window.scrollTo(0, g.getBoundingClientRect().top + window.scrollY - (bar ? bar.getBoundingClientRect().bottom : 0) - 6);
+      });
       const inp = document.getElementById('ntSearch');
       inp.oninput = () => { notesQuery = inp.value; const pos = inp.selectionStart; renderNotes(); const i2 = document.getElementById('ntSearch'); i2.focus(); i2.setSelectionRange(pos, pos); };
     }

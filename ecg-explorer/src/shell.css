@@ -162,3 +162,110 @@
     .wk-worst { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
 
     [hidden] { display: none !important; }   /* .btn/.flex styles must never override the hidden attribute */
+
+    /* ===== v12 navigation: in-app Back, overlays clear of the notch / home bar ===== */
+    .app-back { flex: none; margin-right: 6px; }
+    .app-back[hidden] { display: none !important; }
+    .topbar:has(.app-back:not([hidden])) .brand-icon { display: none; }
+    /* zoom: controls below the status bar, large Close target, image clear of the home bar */
+    .zoom-bar { padding: calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left)); flex-wrap: nowrap; }
+    #ecgZoomCap { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .zoom-bar .btn { min-height: 44px; min-width: 44px; font-size: 16px; }
+    .zoom-bar .zoom-close { padding: 0 16px; font-weight: 700; }
+    #ecgZoomStage { padding-bottom: env(safe-area-inset-bottom); }
+    .zoom-hint { color: #9fb0c8; font-size: 12px; text-align: center; padding: 6px 10px calc(8px + env(safe-area-inset-bottom)); }
+    @media (max-width: 720px) {
+      /* reading / notes / search / lead magnifier: never under the status bar or home indicator */
+      .modal-backdrop { padding: calc(6px + env(safe-area-inset-top)) 6px calc(6px + env(safe-area-inset-bottom)); }
+      .modal-card { max-height: calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+      .modal-head .btn[data-close], #zoomCloseBtn { min-height: 40px; }
+      .search-modal-card { align-self: flex-start; }
+    }
+    /* keep the page from jumping while an ECG image loads */
+    .rx-fig img { aspect-ratio: auto 2 / 1; }
+    .rx-fig img[src=""] { display: none; }
+
+    /* ===== v13 usability ===== */
+    /* Studio drawer: the category filters were squashed to 8 px by the flex column */
+    .sidebar .cat-chips { flex: none; }
+    /* lesson tabs always fit, even on narrow phones */
+    .lesson-tabs { gap: 4px; }
+    .lesson-tabs .lesson-tab { flex: 1 1 auto; padding-inline: 8px; text-align: center; white-space: nowrap; }
+
+    /* floating "ECG" / "Strip" button */
+    .ecg-fab { position: fixed; right: calc(14px + env(safe-area-inset-right)); bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 780;
+      display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 18px; border-radius: 999px; border: 0;
+      background: var(--primary); color: var(--primary-fg, #06121f); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
+    .ecg-fab svg { width: 20px; height: 20px; }
+    .ecg-fab[hidden] { display: none; }
+    @media (min-width: 721px) { .ecg-fab { bottom: calc(20px + env(safe-area-inset-bottom)); } }
+
+    /* case list: one Filters row, Show more */
+    .rx-filterbox { margin: 8px 0 4px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card); }
+    .rx-filterbox > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 10px 12px; font-weight: 700; min-height: 44px; box-sizing: border-box; }
+    .rx-filterbox > summary::-webkit-details-marker { display: none; }
+    .rx-filterbox > summary::after { content: '▾'; color: var(--primary); }
+    .rx-filterbox[open] > summary::after { content: '▴'; }
+    .rx-filterbox .rx-filtersum { font-weight: 500; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rx-filterbox .rx-filters { padding: 0 10px 10px; }
+    .rx-more { display: block; width: 100%; margin: 10px 0; min-height: 46px; font-weight: 700; }
+
+    /* Today: secondary cards fold away */
+    .today-more { margin: 4px 0 10px; }
+    .today-more > summary { list-style: none; cursor: pointer; padding: 12px 4px; font-weight: 700; color: var(--primary); min-height: 44px; box-sizing: border-box; }
+    .today-more > summary::-webkit-details-marker { display: none; }
+    .today-more > summary::after { content: ' ▾'; }
+    .today-more[open] > summary::after { content: ' ▴'; }
+    .wk-untried { font-size: 13px; margin: 6px 0 0; }
+
+    /* Learn: folding levels with a progress bar */
+    details.level-sec > summary.level-head { list-style: none; cursor: pointer; align-items: center; min-height: 44px; }
+    details.level-sec > summary::-webkit-details-marker { display: none; }
+    details.level-sec > summary.level-head::after { content: '▾'; color: var(--primary); font-size: 16px; }
+    details.level-sec[open] > summary.level-head::after { content: '▴'; }
+    .level-bar { flex: 1 0 100%; height: 4px; border-radius: 4px; background: var(--border); overflow: hidden; order: 5; }
+    .level-bar > span { display: block; height: 100%; background: var(--primary); }
+
+    /* notes: A–Z jump bar under the sub-tabs */
+    .az-bar { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; position: sticky; z-index: 550; background: var(--bg); padding: 4px 0 6px;
+      top: calc(var(--topbar-h, 52px) + 48px); }
+    .az-bar::-webkit-scrollbar { display: none; }
+    .az-bar button { flex: none; min-width: 34px; min-height: 36px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-card); color: var(--primary); font: inherit; font-weight: 700; cursor: pointer; }
+    .nt-group { scroll-margin-top: 120px; }
+
+    /* quiz settings + Compare shortcuts */
+    .quiz-settings { flex: 1 1 100%; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card); }
+    .quiz-settings > summary { list-style: none; cursor: pointer; display: flex; gap: 8px; align-items: center; padding: 8px 12px; font-weight: 700; min-height: 44px; box-sizing: border-box; }
+    .quiz-settings > summary::-webkit-details-marker { display: none; }
+    .quiz-settings .qs-sum { font-weight: 500; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; text-align: right; }
+    .quiz-settings .qs-body { display: grid; gap: 6px; padding: 0 10px 10px; }
+    .cmp-jump { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 10px; }
+    .cmp-jump::-webkit-scrollbar { display: none; }
+
+    @media (max-width: 720px) {
+      /* sticky sub-tabs sit flush under the top bar (no strip of page showing through) */
+      .subnav { top: var(--topbar-h, calc(52px + env(safe-area-inset-top))) !important; box-shadow: 0 -12px 0 var(--bg); }
+      .lesson-tabs { top: var(--topbar-h, calc(52px + env(safe-area-inset-top))) !important; }
+      /* thumb-sized controls (Apple: 44 pt; dense toolbars get 38–40) */
+      .btn { min-height: 40px; }
+      .icon-btn { min-height: 0; width: 42px; height: 42px; }
+      .cat-chip, .sr-chip { min-height: 38px; padding-top: 7px; padding-bottom: 7px; display: inline-flex; align-items: center; }
+      .sub-btn { min-height: 40px; }
+      select, input[type="search"], input[type="text"], input[type="number"], .search-input, .nt-search { min-height: 42px; font-size: 16px !important; }
+      input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; }
+      .rx-step, .tool-check, label:has(> input[type="checkbox"]) { min-height: 40px; display: inline-flex; align-items: center; gap: 6px; }
+      .quiz-ctrl-strip .btn, .ecg-status-bar .btn, .zoom-pills .btn { min-height: 36px; font-size: 13px !important; padding: 4px 10px !important; }
+      .rhythm-item .badge, .rhythm-item [class*="tag"] { font-size: 12px !important; }
+      .pill, .tc-kind, .badge, .tag, .step-pill, .read-na, .kv-label, .lvl-badge, .toolbar-row .muted { font-size: 12px !important; }
+      .read-label, .mgmt-note { font-size: 12.5px !important; }
+      .tool-check input[type="checkbox"], .rx-step input[type="checkbox"] { width: 22px; height: 22px; }
+      .howto > summary { min-height: 36px; display: flex; align-items: center; }
+      .sidebar .cat-chip { min-height: 34px; }
+      .gs-item, .nt-item, .rx-card, .topic-card { min-height: 46px; }
+      .wk-row { min-height: 40px; }
+      /* Tools results and Studio labels: nothing under 12 px */
+      [style*="font-size:10"], [style*="font-size: 10"], [style*="font-size:11"], [style*="font-size: 11"] { font-size: 12px !important; }
+    }
+    body.fab-room .app-shell { padding-bottom: calc(140px + env(safe-area-inset-bottom)) !important; }
+    @media (min-width: 721px) { body.fab-room .app-shell { padding-bottom: 80px !important; } }
