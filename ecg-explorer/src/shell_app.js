@@ -17,11 +17,11 @@
       { id: 'learn', label: 'Learn', modes: ['learn', 'review', 'cards'], subs: [['learn', 'Pathway'], ['review', 'Quick review'], ['cards', 'Flashcards']] },
       { id: 'practice', label: 'Practice', modes: ['cases', 'quiz'], subs: [['cases', 'Real ECGs'], ['quiz', 'Simulated quiz']] },
       { id: 'library', label: 'Library', modes: ['notes', 'compare', 'tools'], subs: [['notes', 'LITFL notes'], ['compare', 'Compare'], ['tools', 'Bedside tools']] },
-      { id: 'studio', label: 'Simulator', modes: ['studio'] }
+      { id: 'studio', label: 'Simulator', modes: ['studio', 'acls'], subs: [['studio', 'Rhythms'], ['acls', 'ACLS']] }
     ];
     const NAV_OF = {};
     NAV.forEach(n => n.modes.forEach(m => { NAV_OF[m] = n; }));
-    const lastSub = { learn: 'learn', practice: 'cases', library: 'notes' };
+    const lastSub = { learn: 'learn', practice: 'cases', library: 'notes', studio: 'studio' };
 
     function renderNav() {
       const nav = document.getElementById('appNav');
@@ -34,7 +34,7 @@
       if (cur && cur.subs) {
         sub.hidden = false;
         sub.innerHTML = cur.subs.map(([m, l]) => `<button class="sub-btn ${appMode === m ? 'active' : ''}" type="button" data-sub="${m}">${l}</button>`).join('');
-        sub.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { if (b.dataset.sub === 'cases') rxCurrent = null; if (b.dataset.sub === 'review') reviewCur = null; if (b.dataset.sub === 'cards') deck = null; switchMode(b.dataset.sub); window.scrollTo(0, 0); });
+        sub.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { if (b.dataset.sub === 'cases') rxCurrent = null; if (b.dataset.sub === 'review') reviewCur = null; if (b.dataset.sub === 'cards') deck = null; if (b.dataset.sub === 'acls' && appMode === 'acls' && aclsView.screen !== 'sim') aclsView = { screen: 'hub' }; switchMode(b.dataset.sub); window.scrollTo(0, 0); });
       } else { sub.hidden = true; sub.innerHTML = ''; }
       const gear = document.getElementById('settingsBtn');
       if (gear) gear.classList.toggle('active', appMode === 'settings');
@@ -90,6 +90,7 @@
       if (m === 'learn') return '#/learn';
       if (m === 'cards') return '#/learn/cards';
       if (m === 'session') return '#/session';
+      if (m === 'acls') return aclsRoute();
       return n && n.subs ? `#/${n.id}/${m}` : '#/' + m;
     }
 
@@ -171,6 +172,7 @@
           else openNotes(p[1]);
         }
         else if (p[0] === 'read' && TOPIC_BY_ID[p[1]]) { openReader(p[1]); }
+        else if (p[0] === 'acls') { aclsFromRoute(p); switchMode('acls'); }
         else if (p[0] === 'studio') { if (p[1] && DATA_BY_ID[p[1]]) selectRhythm(p[1]); switchMode('studio'); }
         else if ((p[0] === 'practice' || p[0] === 'library') && NAV_OF[p[1]]) { if (p[1] === 'cases') rxCurrent = null; switchMode(p[1]); }
         else if (['today', 'learn', 'settings'].includes(p[0])) { switchMode(p[0]); }
@@ -245,6 +247,7 @@
       if (mode === 'cards') renderCards();
       if (mode === 'session' && !sess && !document.getElementById('sessionRoot').innerHTML) { setTimeout(() => switchMode('today'), 0); }
       if (mode === 'settings') renderSettings();
+      if (mode === 'acls') renderAcls(); else stopSimLoop();
       renderNav();
       setRoute(modeRoute(mode));
       updateBack();
@@ -529,7 +532,7 @@
           <li>${svgIcon('learn')}<div><strong>Learn</strong> — the pathway from the basics (paper, leads, axis) to expert patterns, one lesson at a time.</div></li>
           <li>${svgIcon('practice')}<div><strong>Practice</strong> — real ECGs to read and get marked on, plus a quiz on simulated strips.</div></li>
           <li>${svgIcon('library')}<div><strong>Library</strong> — the full LITFL notes, side-by-side comparisons and bedside tools such as a QTc calculator.</div></li>
-          <li>${svgIcon('studio')}<div><strong>Simulator</strong> — live rhythms you can pause, measure with calipers and test with adenosine or atropine.</div></li></ul>` },
+          <li>${svgIcon('studio')}<div><strong>Simulator</strong> — live rhythms you can pause and measure, and <b>ACLS</b>: the 2025 algorithms, drills and full cardiac-arrest simulations.</div></li></ul>` },
       { h: 'Good to know', b: `<ul class="wl-tips">
           <li><strong>‹ Back</strong> (top left) or swiping back always takes you one step back.</li>
           <li><strong>Search</strong> (top right) finds any topic, note or case.</li>

@@ -143,3 +143,28 @@ These are notes only. App text must be written in our own words; the AHA charts 
 - Cardiology-Guidelines/chapters/06-acls.md says vector change/DSED "may be considered [C2b] NEW": 2025 says usefulness "not established".
 - The same chapter says POCUS "may be considered": 2025 says "not well established".
 - Its post-ROSC SpO₂ target of 92–98% differs from the 2025 PCAC chart, which says **90–98%**.
+
+## Part 10 special circumstances (2025; read on cpr.heart.org 2026-11-30)
+- **Suspected hyperkalaemia arrest:**
+  - IV calcium, sodium bicarbonate, and insulin + glucose: effectiveness **not well established** (2b each);
+  - inhaled β2-agonists: not recommended (3).
+  - Teach "consider; weak evidence", NOT "the fix".
+- **Sodium-channel blocker poisoning:**
+  - TCA cardiotoxicity in adults: **sodium bicarbonate** (1);
+  - hyperventilation + bicarbonate if ventilated (2a);
+  - ECLS for refractory shock (2a);
+  - lidocaine for class Ia/Ic toxicity (2b);
+  - lipid emulsion if refractory (2b).
+- **Opioid overdose:**
+  - pulse + respiratory arrest: ventilate (1) and give an opioid antagonist (1);
+  - never delay standard resuscitation for naloxone (1);
+  - in cardiac arrest, naloxone may be reasonable if it doesn't interfere with CPR (2b).
+- **Pregnancy:**
+  - resuscitative delivery if fundus ≥ umbilicus and no ROSC (1); prepare from recognition, goal delivery within 5 min (1);
+  - in-hospital: deliver where the arrest happens (1);
+  - manual left lateral uterine displacement (1); prioritise the airway (1);
+  - ECPR reasonable (2a); IV/IO in the upper limbs (2a);
+  - **calcium if the arrest happens on IV magnesium** (2a);
+  - remove fetal monitors (3).
+- **PE:** confirmed → fibrinolysis, surgical or catheter embolectomy reasonable (2a); ECLS (2a); suspected → fibrinolysis may be considered (2b).
+- **Local anaesthetic toxicity:** lipid emulsion (1); benzodiazepines for seizures (1); bicarbonate for wide-complex tachycardia (2a).

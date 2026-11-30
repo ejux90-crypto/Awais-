@@ -259,6 +259,11 @@ LEARN_SECTION = """    <!-- v9 sub-tabs (Practice / Library) -->
       <div id="notesRoot"></div>
     </section>
 
+    <!-- v16 ACLS VIEW -->
+    <section id="view-acls" class="view-section">
+      <div id="aclsRoot"></div>
+    </section>
+
     <!-- STUDIO VIEW -->"""
 
 LESSON_MODAL = """    <!-- v6 Reading-lesson modal -->
@@ -436,7 +441,7 @@ def build():
                  'placeholder="Search rhythms & learning points (e.g. aVL, Kosuge, verapamil)"', "search placeholder")
 
     # CSS
-    html = patch(html, "  </style>", (SRC / "v6.css").read_text(encoding="utf-8") + (SRC / "cases.css").read_text(encoding="utf-8") + (SRC / "shell.css").read_text(encoding="utf-8") + "  </style>", "css")
+    html = patch(html, "  </style>", (SRC / "v6.css").read_text(encoding="utf-8") + (SRC / "cases.css").read_text(encoding="utf-8") + (SRC / "shell.css").read_text(encoding="utf-8") + (SRC / "acls.css").read_text(encoding="utf-8") + "  </style>", "css")
 
     # Content + learning app, injected before init
     titles = json.loads((SRC / "litfl_titles.json").read_text(encoding="utf-8"))
@@ -447,7 +452,7 @@ def build():
                  "learn_rhythms_5.js", "learn_foundations.js", "learn_extend.js"]:
         js.append((SRC / name).read_text(encoding="utf-8"))
     js.extend(real_ecg_data())
-    for name in ["learn_app.js", "cases_app.js", "notes_app.js", "review_app.js", "drill_app.js", "offline_app.js", "shell_app.js"]:
+    for name in ["learn_app.js", "cases_app.js", "notes_app.js", "review_app.js", "drill_app.js", "offline_app.js", "acls_app.js", "shell_app.js"]:
         js.append((SRC / name).read_text(encoding="utf-8"))
     html = patch(html, "    // Init + Restore saved preferences", "\n".join(js) + "\n    // Init + Restore saved preferences", "inject js")
     html = patch(html, "    selectRhythm('avnrt');\n    requestAnimationFrame(mainLoop);",
