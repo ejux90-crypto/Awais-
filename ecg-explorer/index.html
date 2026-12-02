@@ -6,11 +6,11 @@
   <meta name="theme-color" id="metaThemeColor" content="#0b111a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>ECG &amp; Arrhythmia Master Studio</title>
+  <title>ECG Atlas</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
-  <meta name="apple-mobile-web-app-title" content="ECG Studio" />
+  <meta name="apple-mobile-web-app-title" content="ECG Atlas" />
   <meta name="mobile-web-app-capable" content="yes" />
   <style>
     :root {
@@ -1838,6 +1838,161 @@
     .deb-title { margin: 6px 0 2px; font-size: 18px; }
     .deb-score .stars { font-size: 26px; color: #f59e0b; letter-spacing: 2px; }
     .deb-actions .btn { min-height: 44px; }
+
+    /* ===== v18 ECG Atlas ===== */
+    .atlas-hero h1 { margin: 4px 0 2px; font-size: 26px; letter-spacing: -0.01em; }
+    .atlas-hero > .muted { margin: 0 0 10px; font-size: 14.5px; }
+    .atlas-search input { width: 100%; font-size: 16px !important; min-height: 46px; border-radius: 12px; }
+    .atlas-h { margin: 16px 2px 8px; font-size: 15px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; }
+    .atlas-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .atlas-list { display: grid; gap: 6px; }
+    .atlas-row { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text); font: inherit; cursor: pointer; min-height: 52px; }
+    .atlas-row:hover { border-color: var(--primary); }
+    .atlas-row-n { font-weight: 700; font-size: 15px; }
+    .atlas-row-l { font-size: 13px; color: var(--text-muted); line-height: 1.35; }
+    .atlas-eq { font-size: 10.5px; font-weight: 800; color: #0b111a; background: #f87171; border-radius: 999px; padding: 1px 6px; vertical-align: middle; letter-spacing: .03em; }
+    .atlas-sec { margin: 8px 0; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-elev, var(--bg-card)); }
+    .atlas-sec > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; padding: 12px; font-weight: 800; font-size: 15.5px; min-height: 46px; box-sizing: border-box; }
+    .atlas-sec > summary::-webkit-details-marker { display: none; }
+    .atlas-sec > summary::after { content: '▾'; color: var(--primary); margin-left: 6px; }
+    .atlas-sec[open] > summary::after { content: '▴'; }
+    .atlas-sec .atlas-list { padding: 0 8px 10px; }
+    .atlas-more { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; margin-top: 16px; }
+    .atlas-go { display: flex; flex-direction: column; gap: 3px; text-align: left; color: var(--text); font: inherit; cursor: pointer; }
+    .atlas-all { width: 100%; margin-top: 8px; white-space: normal; }
+    #atlasResults .atlas-list { margin-top: 8px; }
+    .atlas-item-top { display: flex; justify-content: space-between; align-items: center; }
+    .atlas-sec-l { font-size: 12.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); font-weight: 700; }
+    .atlas-fav { background: none; border: 0; font-size: 26px; color: var(--text-muted); cursor: pointer; min-width: 44px; min-height: 44px; }
+    .atlas-fav.on { color: #f59e0b; }
+    .atlas-title { margin: 2px 0 4px; font-size: 23px; line-height: 1.2; }
+    .atlas-look { font-size: 16px; line-height: 1.45; margin: 0 0 10px; font-weight: 600; color: var(--primary); }
+    .atlas-item h2 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
+    .atlas-crit ol { margin: 0; padding-left: 22px; line-height: 1.55; font-size: 15.5px; }
+    .atlas-crit li { margin-bottom: 4px; }
+    .atlas-exwrap { margin: 12px 0; }
+    .atlas-ex ul { font-size: 13.5px; padding-left: 18px; margin: 6px 0; }
+    .atlas-moreex summary { cursor: pointer; color: var(--primary); font-weight: 600; padding: 8px 0; }
+    .atlas-cc { font-size: 12px; margin: 4px 0 0; }
+    .atlas-mimic ul { margin: 0; padding-left: 18px; line-height: 1.5; font-size: 14.5px; }
+    .atlas-mimic li { margin-bottom: 4px; }
+    .atlas-act p { margin: 0; font-size: 15px; line-height: 1.5; }
+    .atlas-item .panel { margin: 10px 0; }
+    .atlas-actions { display: grid; gap: 8px; margin: 12px 0; }
+    .atlas-actions .btn { min-height: 48px; font-size: 15px; }
+    .atlas-pn { display: flex; justify-content: space-between; gap: 8px; margin: 14px 0 4px; }
+    .atlas-pn .btn { max-width: 48%; white-space: normal; text-align: left; line-height: 1.3; }
+    .atlas-pn .btn:last-child { text-align: right; }
+
+    /* =========================================================================
+       v19 DESIGN LAYER — one look across every screen (loaded last, so it wins)
+       type scale 12 · 13.5 · 15 · 17 · 20 · 24 | radius 12 (controls) · 16 (cards) · pill
+       buttons: primary (filled) · secondary (quiet) · danger | one card style | gentle motion
+       ========================================================================= */
+    :root { --r-ctl: 12px; --r-card: 16px; --fs-xs: 12px; --fs-sm: 13.5px; --fs-md: 15px; --fs-lg: 17px; --fs-xl: 20px; --fs-2xl: 24px;
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, .18); --press: scale(.97); }
+    html[data-theme="paper"] { --shadow-card: 0 1px 2px rgba(15, 23, 42, .06), 0 1px 1px rgba(15, 23, 42, .04); }
+    body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+
+    /* ---------- buttons: three levels ---------- */
+    .btn { border-radius: var(--r-ctl); font-size: 14.5px; font-weight: 600; padding: 8px 14px; background: var(--bg-card); border: 1px solid var(--border); color: var(--text);
+      transition: transform .08s ease, background-color .15s ease, border-color .15s ease, color .15s ease; justify-content: center; line-height: 1.25; }
+    .btn:hover { background: var(--bg-card); border-color: color-mix(in srgb, var(--primary) 55%, var(--border)); }
+    .btn:active { transform: var(--press); }
+    .btn-primary, .btn.active { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
+    .btn-primary:hover, .btn.active:hover { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); filter: brightness(1.07); }
+    .btn-warn { background: color-mix(in srgb, var(--warn) 12%, var(--bg-card)); border-color: color-mix(in srgb, var(--warn) 45%, var(--border)); color: var(--text); }
+    .btn-warn:hover { background: color-mix(in srgb, var(--warn) 18%, var(--bg-card)); color: var(--text); }
+    .btn-danger { background: transparent; border-color: color-mix(in srgb, var(--danger) 55%, var(--border)); color: var(--danger); }
+    .btn-danger:hover { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
+    .btn:disabled { opacity: .45; transform: none; }
+    /* ordinary actions that used to be orange */
+    #quizExamBtn, #quizMissedBtn, #rxDue, #learnDue { background: var(--bg-card); border-color: var(--border); color: var(--text); }
+
+    /* ---------- chips, sub-tabs, segmented choices ---------- */
+    .cat-chip, .sub-btn, .sr-tab, .lesson-tab { border-radius: 999px; font-size: var(--fs-sm); font-weight: 600; transition: background-color .15s, border-color .15s, color .15s, transform .08s; }
+    .cat-chip:active, .sub-btn:active, .sr-tab:active { transform: var(--press); }
+    .sub-btn { background: transparent; border-color: transparent; color: var(--text-muted); padding: 7px 14px; }
+    .sub-btn.active { background: color-mix(in srgb, var(--primary) 16%, transparent); border-color: transparent; color: var(--primary); }
+    .subnav { gap: 4px; }
+
+    /* ---------- one card style ---------- */
+    .panel { border-radius: var(--r-card); border: 1px solid var(--border); background: var(--bg-elev); box-shadow: var(--shadow-card); }
+    .atlas-row, .acls-case, .topic-card, .gs-item, .nt-item, .rx-card, .fc-deck, .acls-card, .atlas-go, .wk-row, .acls-scn-card {
+      border-radius: 14px; background: var(--bg-card); border: 1px solid var(--border); box-shadow: var(--shadow-card); transition: transform .08s ease, border-color .15s ease; }
+    .atlas-row:active, .acls-case:active, .topic-card:active, .gs-item:active, .nt-item:active, .rx-card:active, .fc-deck:active, .acls-card:active, .atlas-go:active { transform: scale(.985); }
+    .topic-card, .gs-item, .nt-item { padding: 11px 13px; font-size: var(--fs-md); }
+    .acls-group, .atlas-sec, .rx-filterbox, .quiz-settings, .today-more { border-radius: var(--r-card); }
+
+    /* ---------- type scale ---------- */
+    .learn-hero h2, .today-head h2, .set-card h2, .acls-test h2, .acls-debrief h2, .rx-viewer h2, .algo-head h2, .atlas-hero h1, .wl-title { font-size: var(--fs-2xl) !important; font-weight: 800; letter-spacing: -0.015em; line-height: 1.2; }
+    .atlas-title { font-size: 26px; font-weight: 800; letter-spacing: -0.015em; }
+    .today-card h3, .set-card h3, .panel h3, .level-head h3, .acls-scn-card strong, .fc-deck strong { font-size: var(--fs-lg); font-weight: 700; }
+    .atlas-h, .acls-h, .rx-label, .atlas-item h2, .mr-k { font-size: var(--fs-xs) !important; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+    .muted { font-size: var(--fs-sm); }
+    .pill, .tag { font-family: inherit !important; font-weight: 600; border-radius: 999px; }
+    .lesson-title { font-size: var(--fs-xl); font-weight: 800; }
+
+    /* ---------- top bar: full width, quiet, blurred ---------- */
+    @media (max-width: 720px) {
+      .topbar { border-radius: 0 !important; border-width: 0 0 1px 0 !important; margin: -8px -8px 0 !important; padding-left: 14px !important; padding-right: 10px !important;
+        background: color-mix(in srgb, var(--bg) 94%, transparent) !important; }   /* no blur here: the tab bar lives inside the top bar and a filter would re-anchor it */
+      .subnav { background: color-mix(in srgb, var(--bg) 92%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+      .brand-title { font-size: 18px !important; font-weight: 800; letter-spacing: -0.01em; }
+      .brand-icon { width: 30px !important; height: 30px !important; }
+    }
+    .topbar .icon-btn, .topbar .app-back { background: transparent !important; border-color: transparent !important; color: var(--text) !important; box-shadow: none; }
+    .topbar .icon-btn:hover { background: color-mix(in srgb, var(--text) 8%, transparent) !important; }
+    .topbar .icon-btn.active { color: var(--primary) !important; background: color-mix(in srgb, var(--primary) 14%, transparent) !important; }
+
+    /* ---------- bottom bar ---------- */
+    @media (max-width: 720px) {
+      .app-nav { background: color-mix(in srgb, var(--bg-elev) 88%, transparent) !important; -webkit-backdrop-filter: saturate(160%) blur(16px); backdrop-filter: saturate(160%) blur(16px); box-shadow: 0 -1px 0 var(--border) !important; border-top: 0 !important; }
+      .app-nav-btn { border-radius: 14px; transition: color .15s, background-color .15s, transform .08s; }
+      .app-nav-btn:active { transform: scale(.94); }
+      .app-nav-btn.active { border-color: transparent !important; }
+    }
+
+    /* ---------- motion ---------- */
+    @keyframes viewIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    @keyframes sheetUp { from { opacity: .6; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .view-section.active, .atlas-item, .rx-viewer, .sim-wrap, .fc-card, .acls-debrief, .acls-algo, .acls-drill { animation: viewIn .2s ease-out; }
+    #lessonModal.open .modal-card, #welcomeModal.open .modal-card { animation: sheetUp .24s cubic-bezier(.2, .8, .2, 1); }
+    .modal-backdrop.open { animation: fadeIn .16s ease-out; }
+    details[open] > :not(summary) { animation: fadeIn .18s ease-out; }
+    .sim-decision:not([hidden]) { animation: viewIn .2s ease-out; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    }
+
+    /* ---------- focus ring for keyboards only ---------- */
+    :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    button:focus:not(:focus-visible) { outline: none; }
+
+    /* ---------- v19 screen polish ---------- */
+    .course-hero { display: grid; gap: 10px; }
+    .course-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+    .course-top h2 { margin: 0; font-size: var(--fs-2xl); font-weight: 800; letter-spacing: -0.015em; }
+    .course-continue { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; min-height: 64px; padding: 10px 16px; font-size: var(--fs-lg); white-space: normal; }
+    .course-continue .muted-on { font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; opacity: .8; }
+    .course-links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .course-links .btn { font-size: 13px; padding: 8px 6px; white-space: normal; min-height: 44px; }
+    .learn-legend-box { margin: 8px 2px 4px; }
+    .learn-legend-box > summary { cursor: pointer; color: var(--text-muted); font-size: var(--fs-sm); padding: 6px 0; }
+    .learn-legend-box .learn-legend { margin-top: 6px; }
+    .ctl-more { display: none; }
+    @media (max-width: 720px) {
+      .ctl-more { display: inline-flex; }
+      .ctl-extra { display: none !important; }
+      .show-extra .ctl-extra { display: inline-flex !important; }
+      .show-extra #sidebarToggleBtn { display: none !important; }
+    }
+    .upd-toast { position: fixed; left: 12px; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 950; display: flex; gap: 10px; align-items: center; justify-content: space-between;
+      padding: 10px 12px; border-radius: 14px; background: var(--bg-elev); border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(0, 0, 0, .3); font-size: var(--fs-sm); animation: viewIn .25s ease-out; }
+    @media (min-width: 721px) { .upd-toast { left: auto; right: 20px; bottom: 20px; max-width: 420px; } }
+    #view-quiz .rhythm-title-row h2, #view-compare .panel > h2:first-child, #view-compare h2 { font-size: var(--fs-2xl) !important; font-weight: 800; letter-spacing: -0.015em; }
+    #view-studio .rhythm-title, #view-studio h1 { font-size: var(--fs-xl) !important; font-weight: 800; letter-spacing: -0.01em; }
   </style>
 </head>
 <body>
@@ -1852,8 +2007,8 @@
           </svg>
         </div>
         <div>
-          <div class="brand-title">ECG Master Studio</div>
-          <div class="brand-sub">Learning pathway • live 12-lead studio • 599 real ECGs (LITFL + PTB-XL) • LITFL notes • spaced review</div>
+          <div class="brand-title">ECG Atlas</div>
+          <div class="brand-sub">Quick-reference atlas • learning course • 599 real ECGs • ACLS simulations</div>
         </div>
       </div>
 
@@ -1911,6 +2066,10 @@
     </section>
 
     <!-- v8 LITFL NOTES VIEW -->
+    <section id="view-atlas" class="view-section">
+      <div id="atlasRoot"></div>
+    </section>
+
     <section id="view-notes" class="view-section">
       <div id="notesRoot"></div>
     </section>
@@ -2326,7 +2485,7 @@
       <div class="panel">
         <div class="rhythm-header">
           <div class="rhythm-title-row">
-            <h2 style="margin:0; font-size:17px;">ECG Telemetry Quiz Drill</h2>
+            <h2 style="margin:0;">Rhythm quiz</h2>
             <span id="quizScorePill" class="pill">Score: 0 / 0</span>
             <span id="quizStreakPill" class="pill">Streak: 0</span>
             <span id="quizMgmtPill" class="pill">Next step: 0 / 0</span>
@@ -10942,7 +11101,7 @@ const EXTEND = [
       if (rev) return 'reviewed';
       return 'new';
     }
-    const STATUS_LABEL = { new: 'Not started', reviewed: 'Reviewed', practising: 'In quiz rotation', shaky: 'Missed recently', mastered: 'Mastered' };
+    const STATUS_LABEL = { new: 'Not started', reviewed: 'Reviewed', practising: 'Practising in the quiz', shaky: 'Missed recently', mastered: 'Mastered' };
 
     function litflLinks(src, notRead) {
       if (!src || !src.length) return '';
@@ -11154,30 +11313,21 @@ const EXTEND = [
       const pct = Math.round(100 * counts.reviewed / counts.total);
 
       let html = `
-        <div class="panel learn-hero">
-          <div class="learn-hero-text">
-            <h2>Your ECG pathway</h2>
-            <p class="muted">Foundations → Core → Advanced → Expert. For each topic: read the <strong>bottom line</strong>, study the <strong>live ECG</strong>, test yourself with <strong>recall cards</strong>, then prove it under pressure in the <strong>Quiz</strong>. Spaced repetition brings missed topics back.</p>
-            <div class="learn-progress" role="img" aria-label="${pct}% of topics started"><span style="width:${pct}%"></span></div>
-            <div class="learn-stats">
-              <span><strong>${counts.reviewed}</strong> / ${counts.total} topics started</span>
-              <span><strong>${counts.mastered}</strong> mastered</span>
-              <span><strong>${due}</strong> quiz reviews due</span>
-            </div>
-          </div>
-          <div class="learn-hero-actions">
-            <button class="btn btn-primary" type="button" id="learnContinue">Continue: ${esc(cont.name)} →</button>
-            <button class="btn btn-warn" type="button" id="learnDue">${due ? 'Review ' + due + ' due case' + (due > 1 ? 's' : '') : 'Quiz drill (spaced)'}</button>
-            <button class="btn" type="button" id="learnCases">Real ECGs (${RCASES.filter(c => c.src !== 'ptbxl').length} teaching cases + ${RCASES.filter(c => c.src === 'ptbxl').length} practice ECGs)</button>
-            <button class="btn" type="button" id="learnBlind">Blind reading drill</button>
+        <div class="panel course-hero">
+          <div class="course-top"><h2>Your course</h2><span class="muted">${counts.reviewed} / ${counts.total} topics · ${counts.mastered} mastered</span></div>
+          <div class="learn-progress" role="img" aria-label="${pct}% of topics started"><span style="width:${pct}%"></span></div>
+          <button class="btn btn-primary course-continue" type="button" id="learnContinue"><span class="muted-on">${counts.reviewed ? 'Continue' : 'Start'}</span>${esc(cont.name)} →</button>
+          <div class="course-links">
+            <button class="btn" type="button" id="learnDue">${due ? 'Review ' + due + ' due rhythm' + (due > 1 ? 's' : '') : 'Rhythm quiz'}</button>
+            <button class="btn" type="button" id="learnCases">Read real ECGs</button>
+            <button class="btn" type="button" id="learnBlind">Unlabelled ECGs</button>
           </div>
         </div>
-        <div class="learn-legend">
+        <details class="learn-legend-box"><summary>What do the dots mean?</summary><div class="learn-legend">
           <span><i class="tc-dot st-new"></i>Not started</span><span><i class="tc-dot st-reviewed"></i>Reviewed</span>
-          <span><i class="tc-dot st-practising"></i>In quiz rotation</span><span><i class="tc-dot st-shaky"></i>Missed recently</span><span><i class="tc-dot st-mastered"></i>Mastered</span>
+          <span><i class="tc-dot st-practising"></i>Practising in the quiz</span><span><i class="tc-dot st-shaky"></i>Missed recently</span><span><i class="tc-dot st-mastered"></i>Mastered</span>
           <span class="muted"><b class="tc-kind">Live ECG</b> lesson with a live strip · <b class="tc-kind">Reading</b> lesson</span>
-        </div>
-        <div class="level-jump">${[1, 2, 3, 4].map(l => `<button class="cat-chip" type="button" data-jump="${l}">L${l} ${LVL_NAME[l]}</button>`).join('')}</div>`;
+        </div></details>`;
 
       [1, 2, 3, 4].forEach(lvl => {
         const lv = TOPICS.filter(t => t.lvl === lvl);
@@ -11657,8 +11807,8 @@ const EXTEND = [
       host.innerHTML = `
         <div class="panel learn-hero">
           <div class="learn-hero-text">
-            <h2>LITFL ECG Library <span class="muted" style="font-size:13px;font-weight:500;">— ${all.length} full teaching pages, ~${Math.round(words / 1000)}k words, offline</span></h2>
-            <p class="muted">The complete LITFL notes for each topic: ECG features, mechanism, causes, management and annotated example ECGs. Blue links jump between pages. Use it alongside the Learn path; every lesson links to its LITFL page.</p>
+            <h2>LITFL notes</h2>
+            <p class="muted">The full LITFL ECG Library — 159 topics, offline. Blue links jump between pages.</p>
             <input id="ntSearch" class="nt-search" type="search" placeholder="Search all LITFL notes (e.g. Sgarbossa, delta wave, hyperkalaemia, aVR)" value="${esc(notesQuery)}">
           </div>
         </div>
@@ -12518,6 +12668,402 @@ const EXTEND = [
     const _v8RenderNotes = renderNotes;
     renderNotes = function () { _v8RenderNotes(); placeOfflineBar('notesRoot'); };
     if (canOffline()) offlineManifest().then(countStored).then(refreshOfflineBars).catch(() => {});
+
+    // =========================================================================
+    // v18 ECG ATLAS — quick-reference criteria for the patterns people look up most.
+    // Criteria summarised from: AHA/ACC/HRS ECG standardisation recommendations (2009),
+    // the Fourth Universal Definition of MI (2018), and the LITFL ECG Library (CC BY-NC-SA 4.0).
+    // fields: n name · s section · aka search words · look one-line recognition · crit criteria ·
+    //         mimic [[look-alike, how to tell]] · act what to do · topic (lesson/sim/examples) · notes (LITFL slug) · eq (STEMI equivalent)
+    // =========================================================================
+    const ATLAS_SECTIONS = [
+      ['bbb', 'Bundle branch & fascicular blocks'], ['av', 'AV blocks'], ['stemi', 'STEMI by territory'], ['equiv', 'STEMI equivalents (occlusion MI)'],
+      ['hyp', 'Hypertrophy & chambers'], ['rhythm', 'Tachyarrhythmias'], ['lytes', 'Electrolytes & drugs'], ['mimic', 'Mimics & other patterns']
+    ];
+    const ATLAS = [
+      // ---------------------------------------------------------------- bundle branch & fascicular
+      { id: 'rbbb', s: 'bbb', n: 'Right bundle branch block (RBBB)', aka: 'rbbb rsr m pattern v1', topic: 'rbbb', notes: 'right-bundle-branch-block-rbbb-ecg-library',
+        look: 'rSR′ ("M") in V1, wide slurred S in I and V6',
+        crit: ['QRS ≥ 120 ms', 'rsr′, rsR′ or rSR′ in V1–V2 (the second R usually taller and wider)', 'Wide, slurred S wave in I and V6 (longer than the R, or > 40 ms)', 'R-peak time > 50 ms in V1 but normal in V5–V6', 'ST depression / T inversion in V1–V3 is the expected "secondary" change'],
+        mimic: [['Incomplete RBBB', 'Same shape, QRS 110–119 ms'], ['Brugada pattern', 'Coved ST elevation ≥ 2 mm falling into an inverted T in V1–V2; no wide S in I/V6'], ['RVH', 'Right axis, deep S in V5–V6, tall R in V1 without the rSR′ shape'], ['WPW (left-sided pathway)', 'Short PR and delta wave']],
+        act: 'Isolated RBBB is often benign. New RBBB with chest pain → think anterior occlusion MI or PE; RBBB + LAFB = bifascicular block.' },
+      { id: 'lbbb', s: 'bbb', n: 'Left bundle branch block (LBBB)', aka: 'lbbb wide qrs broad notched r', topic: 'lbbb', notes: 'left-bundle-branch-block-lbbb-ecg-library',
+        look: 'Broad notched R in I, aVL, V5–V6; deep QS in V1; ST–T opposite the QRS',
+        crit: ['QRS ≥ 120 ms', 'Broad, notched or slurred R in I, aVL, V5–V6', 'No septal q waves in I, V5–V6 (a small q in aVL is allowed)', 'R-peak time > 60 ms in V5–V6', 'Dominant S (QS or rS) in V1–V3', 'ST and T point opposite to the main QRS deflection (discordant) — expected'],
+        mimic: [['LVH with conduction delay', 'Tall voltages, QRS usually < 120 ms, septal q waves present'], ['Ventricular paced rhythm', 'Pacing spikes before each QRS'], ['Hyperkalaemia', 'Peaked T waves, flat P waves, sine-wave QRS']],
+        act: 'With ischaemic symptoms, use Sgarbossa (Smith-modified) criteria — LBBB alone is not a STEMI. LBBB + positive criteria, ongoing ischaemia or shock → treat as occlusion MI.' },
+      { id: 'lafb', s: 'bbb', n: 'Left anterior fascicular block (LAFB)', aka: 'lafb left anterior hemiblock left axis', topic: 'lafb', notes: 'left-anterior-fascicular-block-lafb-ecg-library',
+        look: 'Left axis −45° to −90° with qR in aVL and rS in II, III, aVF',
+        crit: ['Axis between −45° and −90°', 'qR in I and aVL', 'rS in II, III and aVF', 'R-peak time in aVL ≥ 45 ms', 'QRS < 120 ms (unless combined with RBBB)'],
+        mimic: [['Inferior MI', 'QS (no initial r) in II, III, aVF instead of rS'], ['Other left axis deviation', 'Axis −30° to −45° without the qR/rS pattern']],
+        act: 'Usually needs no treatment. With RBBB = bifascicular block; with syncope look for intermittent higher-grade block.' },
+      { id: 'lpfb', s: 'bbb', n: 'Left posterior fascicular block (LPFB)', aka: 'lpfb posterior hemiblock right axis', topic: 'x_lpfb', notes: 'left-posterior-fascicular-block-lpfb-ecg-library',
+        look: 'Right axis with rS in I/aVL and qR in III/aVF — after excluding other causes',
+        crit: ['Axis +90° to +180°', 'rS in I and aVL', 'qR in II, III and aVF', 'QRS < 120 ms', 'Only after excluding RVH, lateral MI, PE, COPD and a thin/vertical heart'],
+        mimic: [['RVH', 'Dominant R in V1, RV strain, P pulmonale'], ['Lateral MI', 'Q waves in I and aVL'], ['Acute PE', 'Tachycardia, RV strain, clinical setting']],
+        act: 'Rare and usually means significant conduction disease; with RBBB it is a high-risk bifascicular block.' },
+      { id: 'bifasc', s: 'bbb', n: 'Bifascicular / "trifascicular" block', aka: 'bifascicular trifascicular rbbb lafb', topic: 'bifascicular', notes: 'bifascicular-block-ecg-library',
+        look: 'RBBB + LAFB (or LPFB); "trifascicular" = that plus a long PR',
+        crit: ['RBBB criteria met', 'plus left anterior (or posterior) fascicular block', '"Trifascicular block" is a misnomer for bifascicular block + 1st-degree AV block'],
+        mimic: [['RBBB alone', 'Normal axis']],
+        act: 'Asymptomatic: outpatient follow-up. Syncope with bifascicular block → admit, monitor, look for intermittent complete heart block (pacing).' },
+      { id: 'ivcd', s: 'bbb', n: 'Non-specific intraventricular conduction delay', aka: 'ivcd nonspecific wide qrs', topic: 'f_qrs', notes: 'interventricular-conduction-delay-qrs-widening',
+        look: 'QRS > 110 ms that looks like neither RBBB nor LBBB',
+        crit: ['QRS > 110 ms', 'Does not meet RBBB or LBBB criteria'],
+        mimic: [['Hyperkalaemia / Na-channel blockers', 'Clinical context; bizarre wide QRS; peaked T or terminal R in aVR'], ['Pre-excitation', 'Short PR and delta wave']],
+        act: 'Look for a cause: cardiomyopathy, drugs (TCA, flecainide), hyperkalaemia, old infarction.' },
+
+      // ---------------------------------------------------------------- AV blocks
+      { id: 'avb1', s: 'av', n: '1st-degree AV block', aka: 'first degree heart block long pr', topic: 'avb1', notes: 'first-degree-heart-block-ecg-library',
+        look: 'PR > 200 ms, every P conducted',
+        crit: ['PR interval > 200 ms (more than one big box)', 'Every P wave followed by a QRS', 'PR constant'],
+        mimic: [['Mobitz I', 'PR lengthens beat by beat and a beat is dropped']],
+        act: 'Usually benign; check drugs (β-blockers, CCB, digoxin) and electrolytes. In inferior MI it is usually AV-nodal and transient.' },
+      { id: 'mobitz1', s: 'av', n: 'Mobitz I (Wenckebach)', aka: 'second degree type 1 wenckebach', topic: 'mobitz1', notes: 'av-block-2nd-degree-mobitz-i-wenckebach-phenomenon',
+        look: 'PR gets longer until a P wave isn\'t conducted; grouped beating',
+        crit: ['Progressive PR prolongation', 'Then a P wave with no QRS', 'The PR after the dropped beat is the shortest', 'R–R intervals shorten before the pause ("grouped beating")', 'QRS usually narrow (block in the AV node)'],
+        mimic: [['Blocked PACs', 'The non-conducted P comes early and looks different'], ['Mobitz II', 'PR constant before the dropped beat']],
+        act: 'Usually benign (vagal, inferior MI, drugs). Treat only if symptomatic — atropine usually works.' },
+      { id: 'mobitz2', s: 'av', n: 'Mobitz II', aka: 'second degree type 2 hay block', topic: 'mobitz2', notes: 'av-block-2nd-degree-mobitz-ii-hay-block',
+        look: 'Constant PR, then a sudden non-conducted P wave',
+        crit: ['PR constant before and after the dropped beat', 'Intermittent non-conducted P waves', 'QRS often wide (block below the AV node)', 'P–P interval regular'],
+        mimic: [['Mobitz I', 'PR lengthens before the drop'], ['Blocked PACs', 'Early, abnormal P wave']],
+        act: 'Risk of sudden complete heart block. Monitor, pads on, pacing; atropine often ineffective. Usually needs a permanent pacemaker.' },
+      { id: 'avb2to1', s: 'av', n: '2:1 AV block', aka: '2:1 block fixed ratio', topic: 'avb2_2to1', notes: 'av-block-2nd-degree-fixed-ratio-blocks',
+        look: 'Every other P wave not conducted',
+        crit: ['Two P waves for every QRS', 'Conducted PR constant', 'Cannot tell Mobitz I from II from this strip alone'],
+        mimic: [['Sinus bradycardia', 'Look for the P wave hidden in the T wave'], ['Blocked atrial bigeminy', 'Non-conducted P waves are early']],
+        act: 'Narrow QRS suggests nodal (Mobitz I-like), wide QRS suggests infranodal (Mobitz II-like). Longer strips, response to atropine or exercise help; treat as high risk if wide.' },
+      { id: 'highgrade', s: 'av', n: 'High-grade AV block', aka: 'advanced av block 3:1', topic: 'x_highgrade', notes: 'av-block-2nd-degree-high-grade-av-block',
+        look: 'Two or more consecutive P waves not conducted',
+        crit: ['≥ 2 consecutive non-conducted P waves (3:1, 4:1…)', 'Some P waves still conduct with a constant PR (not complete dissociation)'],
+        mimic: [['Complete heart block', 'No consistent relationship between P and QRS at all']],
+        act: 'High risk: pads on, prepare to pace; cardiology review for a pacemaker.' },
+      { id: 'chb', s: 'av', n: 'Complete heart block (3rd degree)', aka: 'third degree av dissociation chb', topic: 'avb3', notes: 'av-block-3rd-degree-complete-heart-block',
+        look: 'P waves and QRS complexes march independently; slow escape',
+        crit: ['Complete AV dissociation: no P wave conducts', 'Atrial rate faster than ventricular rate', 'P waves march through the QRS and T waves', 'Escape: narrow 40–60/min (junctional) or wide 20–40/min (ventricular)'],
+        mimic: [['Isorhythmic AV dissociation', 'Atrial and ventricular rates almost equal'], ['High-grade AV block', 'Some P waves still conduct']],
+        act: 'Unstable: atropine (often fails with a wide escape), then transcutaneous pacing or a dopamine/epinephrine infusion, then transvenous pacing.' },
+
+      // ---------------------------------------------------------------- STEMI by territory
+      { id: 'stemi_crit', s: 'stemi', n: 'STEMI criteria (how much ST elevation?)', aka: 'stemi criteria st elevation thresholds universal definition', topic: 'stemi', notes: 'st-segment-ecg-library',
+        look: 'New ST elevation at the J point in ≥ 2 contiguous leads',
+        crit: ['≥ 1 mm in any two contiguous leads, except V2–V3', 'V2–V3: ≥ 2 mm in men ≥ 40 y, ≥ 2.5 mm in men < 40 y, ≥ 1.5 mm in women', 'Posterior leads V7–V9: ≥ 0.5 mm (≥ 1 mm in men < 40 y)', 'Right-sided V3R–V4R: ≥ 0.5 mm (≥ 1 mm in men < 30 y)', 'Look for reciprocal ST depression — it strongly supports occlusion'],
+        mimic: [['Pericarditis', 'Widespread concave STE + PR depression, no reciprocal change (except aVR/V1)'], ['Benign early repolarisation', 'Young, notched J point, stable over time'], ['LV aneurysm', 'Old Q waves with persistent STE'], ['LBBB / paced / LVH', 'Secondary ST changes — use Sgarbossa for LBBB/paced']],
+        act: 'Many occlusions never meet these thresholds — see the STEMI equivalents. Meets criteria with symptoms → reperfusion (cath lab).' },
+      { id: 'ant_stemi', s: 'stemi', n: 'Anterior / anteroseptal STEMI', aka: 'anterior stemi lad v1 v4', topic: 'stemi', notes: 'anterior-myocardial-infarction-ecg-library',
+        look: 'ST elevation in V1–V4 (± I, aVL); LAD',
+        crit: ['ST elevation V1–V4 (septal V1–V2, anterior V3–V4)', 'Extending to I, aVL, V5–V6 = anterolateral (proximal LAD/diagonal)', 'Reciprocal ST depression in the inferior leads', 'Later: Q waves / loss of R waves in V1–V4'],
+        mimic: [['Benign early repolarisation', 'No reciprocal changes; concave; T/QRS normal'], ['LV aneurysm', 'Q waves + persistent STE, small T waves']],
+        act: 'Reperfusion: primary PCI. Watch for VF, heart block and cardiogenic shock.' },
+      { id: 'inf_stemi', s: 'stemi', n: 'Inferior STEMI', aka: 'inferior stemi rca ii iii avf', topic: 'stemi', notes: 'inferior-stemi-ecg-library',
+        look: 'ST elevation in II, III, aVF with reciprocal depression in aVL',
+        crit: ['ST elevation in II, III and aVF', 'Reciprocal ST depression in aVL (often the earliest clue) and I', 'STE III > II suggests RCA (vs circumflex)', 'STE in V1 or ST depression in V1–V3 → check for RV or posterior involvement'],
+        mimic: [['Pericarditis', 'Diffuse STE, PR depression, no reciprocal change in aVL'], ['Aslanger pattern', 'STE only in III with V4–V6 ST depression']],
+        act: 'Primary PCI. Record V4R and V7–V9. Watch for bradycardia/AV block (atropine usually works) and RV infarction (avoid nitrates, give fluids).' },
+      { id: 'lat_stemi', s: 'stemi', n: 'Lateral & high lateral STEMI', aka: 'lateral stemi high lateral south african flag circumflex diagonal', topic: 'x_highlat', notes: 'high-lateral-stemi-ecg-library',
+        look: 'STE in I, aVL (± V5–V6); "South African flag": STE I, aVL, V2 with depression in III',
+        crit: ['Lateral: STE in I, aVL, V5–V6 (circumflex or diagonal)', 'High lateral: STE in I and aVL with reciprocal STD in III (and aVF)', '"South African flag": STE in I, aVL and V2 + STD in III — first diagonal occlusion', 'ST elevation may be small — the reciprocal inferior depression is the clue'],
+        mimic: [['LVH strain', 'Tall voltages, lateral ST depression rather than elevation']],
+        act: 'Treat as occlusion MI → cath lab. Circumflex occlusions are often electrically "silent" — get posterior leads.' },
+      { id: 'post_mi', s: 'stemi', n: 'Posterior MI', aka: 'posterior stemi v7 v8 v9 tall r v1 st depression', topic: 'post_stemi', notes: 'posterior-myocardial-infarction-ecg-library',
+        look: 'Horizontal ST depression V1–V3 with upright T waves and tall R waves',
+        crit: ['Horizontal ST depression in V1–V3 (mirror image of posterior STE)', 'Tall, broad R waves (R/S > 1 in V2) and upright T waves', 'Confirm: ST elevation ≥ 0.5 mm in V7–V9 (≥ 1 mm in men < 40)', 'Often accompanies inferior or lateral STEMI'],
+        mimic: [['Anterior subendocardial ischaemia', 'T waves inverted; no STE in V7–V9'], ['RBBB / RVH', 'Wide QRS / right axis']],
+        act: 'Posterior STEMI is a STEMI → reperfusion. Always record V7–V9 when V1–V3 show ST depression.' },
+      { id: 'rv_mi', s: 'stemi', n: 'Right ventricular infarction', aka: 'rv infarction v4r right sided', topic: 'x_rvmi', notes: 'right-ventricular-infarction-ecg-library',
+        look: 'Inferior STEMI + STE in V1 (and V4R); STE III > II',
+        crit: ['Inferior STEMI with ST elevation III > II', 'ST elevation in V1 (the only standard lead facing the RV)', 'ST elevation ≥ 1 mm in V4R confirms it'],
+        mimic: [['Anterior STEMI', 'STE progresses into V2–V4 (with STD in II, III, aVF)']],
+        act: 'Preload-dependent: avoid nitrates and diuretics; give fluids if hypotensive; primary PCI.' },
+
+      // ---------------------------------------------------------------- STEMI equivalents
+      { id: 'dewinter', s: 'equiv', eq: true, n: 'de Winter T waves', aka: 'de winter t wave upsloping st depression lad', topic: 'dewinter', notes: 'de-winter-t-wave-ecg-library',
+        look: 'Upsloping ST depression with tall, symmetric T waves across V1–V6',
+        crit: ['Upsloping ST depression ≥ 1 mm at the J point in V1–V6', 'Tall, prominent, symmetric T waves in the precordial leads', '0.5–1 mm ST elevation in aVR is common', 'No ST elevation in the precordial leads'],
+        mimic: [['Hyperkalaemia', 'Narrow peaked T waves without J-point depression; electrolytes'], ['Hyperacute T waves', 'Tall broad T waves without the J-point depression']],
+        act: 'Proximal LAD occlusion — manage as STEMI (emergency angiography).' },
+      { id: 'wellens', s: 'equiv', eq: true, n: 'Wellens syndrome', aka: 'wellens biphasic t deep t inversion v2 v3', topic: 'wellens', notes: 'wellens-syndrome-ecg-library',
+        look: 'Biphasic (type A) or deep symmetric inverted T waves (type B) in V2–V3 — when pain-free',
+        crit: ['Type A: biphasic T waves (up then down) in V2–V3', 'Type B: deep, symmetric T-wave inversion in V2–V3 (may extend V1–V6)', 'Isoelectric or minimally elevated ST (< 1 mm)', 'No precordial Q waves; R-wave progression preserved', 'Recent anginal pain; the pattern appears when pain-free; troponin normal or mildly raised'],
+        mimic: [['Posterior MI', 'ST depression with upright T waves in V1–V3'], ['Cerebral T waves', 'Very deep wide T inversion with long QT and a neurological story'], ['Persistent juvenile T waves', 'Young, asymptomatic, V1–V3 only']],
+        act: 'Critical proximal LAD stenosis: urgent angiography; avoid stress testing.' },
+      { id: 'hyperacute', s: 'equiv', eq: true, n: 'Hyperacute T waves', aka: 'hyperacute t wave early stemi', topic: 'hyperacute_t', notes: 't-wave-ecg-library',
+        look: 'Broad, tall, symmetric T waves out of proportion to the QRS',
+        crit: ['T waves broad-based, bulky and symmetric', 'Large relative to the preceding QRS', 'In a coronary territory, often with subtle STE or reciprocal changes', 'Evolve on repeat ECGs (every 15–30 min)'],
+        mimic: [['Hyperkalaemia', 'Narrow, pointed ("tented") T waves; diffuse'], ['Benign early repolarisation', 'Stable over time, J-point notching']],
+        act: 'Earliest sign of occlusion MI — repeat ECGs, compare with old ones, discuss for emergency angiography.' },
+      { id: 'sgarbossa', s: 'equiv', eq: true, n: 'Sgarbossa criteria (MI with LBBB or pacing)', aka: 'sgarbossa smith modified lbbb paced mi', topic: 'sgarbossa_stemi', notes: 'sgarbossa-criteria-ecg-library',
+        look: 'Concordant ST changes, or excessively discordant STE, on top of LBBB / pacing',
+        crit: ['Concordant ST elevation ≥ 1 mm in any lead (5 points)', 'Concordant ST depression ≥ 1 mm in V1, V2 or V3 (3 points)', 'Discordant ST elevation ≥ 5 mm (2 points) — original rule: ≥ 3 points = positive', 'Smith-modified: replace the 3rd criterion with discordant STE ≥ 25% of the preceding S-wave depth (ST/S ≤ −0.25) — any one criterion is positive'],
+        mimic: [['Expected LBBB changes', 'Discordant STE proportionate to the QRS (< 25% of the S wave)']],
+        act: 'Positive → treat as occlusion MI (cath lab). Also applies to ventricular paced rhythms.' },
+      { id: 'avr_ste', s: 'equiv', n: 'ST elevation in aVR with diffuse ST depression', aka: 'avr left main three vessel diffuse st depression', topic: 'left_main_avr', notes: 'st-elevation-in-avr',
+        look: 'STE in aVR (≥ 1 mm) + ST depression in many leads',
+        crit: ['ST elevation ≥ 1 mm in aVR (often also V1)', 'Widespread ST depression (≥ 1 mm in ≥ 6 leads, max in V4–V6)', 'Represents diffuse subendocardial ischaemia'],
+        mimic: [['Demand ischaemia (anaemia, sepsis, tachyarrhythmia)', 'Common cause — treat the trigger'], ['LVH strain / digoxin', 'Voltage criteria or sagging ST segments']],
+        act: 'Not a STEMI equivalent on its own. With ongoing chest pain and instability, consider left main / three-vessel disease and urgent angiography; otherwise treat the cause.' },
+      { id: 'aslanger', s: 'equiv', eq: true, n: 'Aslanger pattern', aka: 'aslanger inferior omi multivessel', topic: 'x_aslanger', notes: 'aslanger-pattern',
+        look: 'STE in III only, ST depression in V4–V6, and STE V1 > V2',
+        crit: ['ST elevation in lead III but not in the other inferior leads', 'ST depression in any of V4–V6 (not V2) with a positive or terminally positive T wave', 'ST elevation in V1 greater than in V2'],
+        mimic: [['Non-specific ST changes', 'Pattern is specific when all three features are present']],
+        act: 'Inferior occlusion MI with multivessel disease — treat as STEMI equivalent.' },
+      { id: 'omi', s: 'equiv', eq: true, n: 'Occlusion MI without "STEMI" criteria', aka: 'omi occlusion mi nstemi equivalents', topic: 'x_omi', notes: 'omi-replacing-the-stemi-misnomer',
+        look: 'Subtle signs of a blocked artery: hyperacute T, reciprocal change, posterior, de Winter, terminal QRS distortion',
+        crit: ['Reciprocal ST depression (e.g. aVL in inferior OMI) even with small STE', 'Hyperacute T waves', 'Posterior MI pattern (ST depression V1–V3)', 'de Winter T waves; South African flag', 'Dynamic changes on serial ECGs; refractory pain'],
+        mimic: [['Non-occlusive NSTEMI', 'No dynamic change; responds to treatment']],
+        act: 'Ongoing ischaemic pain + any OMI sign → discuss with cardiology for emergency angiography, even without "STEMI criteria".' },
+
+      // ---------------------------------------------------------------- hypertrophy
+      { id: 'lvh', s: 'hyp', n: 'Left ventricular hypertrophy (LVH)', aka: 'lvh sokolow cornell voltage strain', topic: 'lvh', notes: 'left-ventricular-hypertrophy-lvh-ecg-library',
+        look: 'Tall voltages ± lateral ST depression / T inversion ("strain")',
+        crit: ['Sokolow-Lyon: S in V1 + R in V5 or V6 ≥ 35 mm', 'R in aVL ≥ 11 mm', 'Cornell: R in aVL + S in V3 > 28 mm (men) or > 20 mm (women)', 'Supportive: lateral strain (ST depression + asymmetric T inversion in I, aVL, V5–V6), left atrial enlargement, left axis'],
+        mimic: [['Thin young adult', 'High voltage without strain — often normal'], ['Lateral ischaemia', 'Symmetric T inversion, dynamic, no voltage'], ['LBBB', 'QRS ≥ 120 ms']],
+        act: 'Specific but insensitive — echo confirms. Look for hypertension, aortic stenosis, HCM.' },
+      { id: 'rvh', s: 'hyp', n: 'Right ventricular hypertrophy (RVH)', aka: 'rvh dominant r v1 right axis strain', topic: 'rvh', notes: 'right-ventricular-hypertrophy-rvh-ecg-library',
+        look: 'Right axis + dominant R in V1 + deep S in V5–V6',
+        crit: ['Right axis deviation (≥ +110°)', 'Dominant R in V1 (R/S > 1, or R ≥ 7 mm)', 'Deep S in V5–V6 (R/S < 1 in V6)', 'Supportive: RV strain (ST depression / T inversion V1–V4, II, III, aVF), P pulmonale'],
+        mimic: [['Posterior MI', 'Tall R V1–V3 with ST depression, normal axis'], ['RBBB', 'QRS ≥ 120 ms, rSR′'], ['WPW', 'Short PR, delta wave']],
+        act: 'Think pulmonary hypertension, PE (acute strain), COPD, congenital heart disease, mitral stenosis.' },
+      { id: 'lae', s: 'hyp', n: 'Left atrial enlargement (P mitrale)', aka: 'left atrial enlargement p mitrale bifid p', topic: 'x_atrial', notes: 'left-atrial-enlargement-ecg-library',
+        look: 'Broad notched P in II; deep negative end of the P wave in V1',
+        crit: ['P wave > 110 ms in II, often notched (peaks > 40 ms apart)', 'Biphasic P in V1 with a negative terminal part ≥ 40 ms wide and ≥ 1 mm deep'],
+        mimic: [['Intra-atrial conduction delay', 'Same appearance; echo decides']],
+        act: 'Look for mitral valve disease, LVH, hypertension, AF risk.' },
+      { id: 'rae', s: 'hyp', n: 'Right atrial enlargement (P pulmonale)', aka: 'right atrial enlargement p pulmonale tall p', topic: 'x_atrial', notes: 'right-atrial-enlargement-ecg-library',
+        look: 'Tall peaked P waves',
+        crit: ['P wave > 2.5 mm in II (inferior leads)', 'and/or > 1.5 mm in V1–V2'],
+        mimic: [['Sinus tachycardia', 'P waves can look tall at fast rates']],
+        act: 'Think pulmonary hypertension, COPD, tricuspid disease, congenital heart disease.' },
+      { id: 'lowv', s: 'hyp', n: 'Low QRS voltage', aka: 'low voltage effusion tamponade', topic: 'x_lowvolt', notes: 'low-qrs-voltage-ecg-library',
+        look: 'Small QRS complexes everywhere',
+        crit: ['QRS amplitude < 5 mm in all limb leads', 'and/or < 10 mm in all precordial leads'],
+        mimic: [['Wrong gain setting', 'Check the calibration mark (10 mm/mV)']],
+        act: 'Causes: pericardial effusion (with electrical alternans → tamponade), obesity, COPD, hypothyroidism, infiltrative cardiomyopathy (amyloid).' },
+
+      // ---------------------------------------------------------------- tachyarrhythmias
+      { id: 'af', s: 'rhythm', n: 'Atrial fibrillation', aka: 'af afib irregularly irregular', topic: 'afib', notes: 'atrial-fibrillation-ecg-library',
+        look: 'Irregularly irregular, no P waves',
+        crit: ['Irregularly irregular R–R intervals', 'No organised P waves; fibrillatory baseline (best seen in V1)', 'Ventricular rate variable (rapid if uncontrolled)', 'QRS narrow unless BBB, aberrancy or pre-excitation'],
+        mimic: [['Multifocal atrial tachycardia', '≥ 3 different P-wave shapes'], ['Flutter with variable block', 'Flutter waves visible'], ['Frequent PACs', 'Visible P waves before the early beats']],
+        act: 'Unstable → synchronised cardioversion (≥ 200 J). Stable → rate control (β-blocker, diltiazem/verapamil; avoid in decompensated HF) and anticoagulation assessment.' },
+      { id: 'flutter', s: 'rhythm', n: 'Atrial flutter', aka: 'flutter sawtooth 150', topic: 'flutter', notes: 'atrial-flutter-ecg-library',
+        look: 'Saw-tooth flutter waves ~300/min; regular rate ~150 with 2:1 block',
+        crit: ['Flutter (F) waves ~300/min, saw-tooth in II, III, aVF', 'Upright, discrete flutter waves in V1', 'Usually 2:1 block → regular ventricular rate ~150', 'No isoelectric baseline between F waves in the inferior leads'],
+        mimic: [['Sinus tachycardia', 'Distinct P waves with an isoelectric baseline'], ['SVT', 'Rate often > 150; P hidden or retrograde']],
+        act: 'Rate exactly 150? Think flutter. Adenosine unmasks F waves (diagnostic). Unstable → synchronised cardioversion (200 J reasonable). Stable → rate control.' },
+      { id: 'svt', s: 'rhythm', n: 'SVT (AVNRT / orthodromic AVRT)', aka: 'svt avnrt avrt narrow complex tachycardia', topic: 'avnrt', notes: 'supraventricular-tachycardia-svt-ecg-library',
+        look: 'Regular narrow tachycardia 140–280; P waves hidden or just after the QRS',
+        crit: ['Regular, narrow QRS (unless aberrancy)', 'Rate usually 140–280/min', 'AVNRT: P hidden in the QRS, or pseudo-r′ in V1 / pseudo-S in II', 'Orthodromic AVRT: retrograde P after the QRS (RP > 70 ms); WPW pattern in sinus rhythm'],
+        mimic: [['Sinus tachycardia', 'Gradual onset, visible upright P in II, rate rarely > 150 at rest'], ['Atrial flutter 2:1', 'Rate ~150, flutter waves']],
+        act: 'Stable: modified Valsalva → adenosine 6 mg then 12 mg → diltiazem/verapamil or β-blocker. Unstable → synchronised cardioversion.' },
+      { id: 'wpw', s: 'rhythm', n: 'WPW pattern (pre-excitation)', aka: 'wpw delta wave short pr pre-excitation', topic: 'wpw_sinus', notes: 'wolff-parkinson-white-syndrome',
+        look: 'Short PR + delta wave + wide QRS',
+        crit: ['PR < 120 ms', 'Delta wave: slurred upstroke of the QRS', 'QRS > 110 ms', 'Secondary ST–T changes opposite to the delta wave; may mimic infarction (pseudo-Q waves)'],
+        mimic: [['LGL / short PR without delta', 'Short PR, normal QRS'], ['Inferior or posterior MI', 'Pseudo-infarct pattern from the delta wave']],
+        act: 'WPW syndrome = pattern + tachyarrhythmias → electrophysiology referral (ablation).' },
+      { id: 'paf', s: 'rhythm', n: 'Pre-excited AF (AF + WPW)', aka: 'pre-excited af wpw af irregular wide', topic: 'preexcited_afib', notes: 'atrial-fibrillation-in-pre-excitation',
+        look: 'Irregular, very fast (> 200, up to 300), QRS width varying beat to beat',
+        crit: ['Irregularly irregular', 'Very fast ventricular rate (often > 200)', 'Wide QRS with changing shape and width', 'Some narrow beats may appear'],
+        mimic: [['AF with BBB', 'Constant QRS shape, slower'], ['Polymorphic VT', 'Twisting, regular-ish; usually unstable']],
+        act: 'No AV-nodal blockers (adenosine, β-blockers, diltiazem/verapamil, digoxin, IV amiodarone) — risk of VF. Synchronised cardioversion; procainamide if stable; expert help.' },
+      { id: 'vt', s: 'rhythm', n: 'VT vs SVT with aberrancy', aka: 'vt ventricular tachycardia wide complex brugada criteria', topic: 'vt', notes: 'vt-versus-svt-ecg-library',
+        look: 'Regular wide-complex tachycardia — assume VT until proven otherwise',
+        crit: ['AV dissociation (P waves marching independently) → VT', 'Capture or fusion beats → VT', 'Very wide QRS (> 160 ms) or extreme "northwest" axis → VT', 'Precordial concordance (all positive or all negative) → VT', 'No RS complex in any chest lead, or RS > 100 ms → VT (Brugada algorithm)', 'Prior MI / structural heart disease makes VT far more likely'],
+        mimic: [['SVT with BBB', 'Typical RBBB/LBBB shape, same as old ECG'], ['Pre-excited tachycardia', 'Very fast, irregular if AF'], ['Hyperkalaemia / Na-channel toxicity', 'Clinical context, bizarre wide QRS']],
+        act: 'Unstable → synchronised cardioversion; pulseless → defibrillate. Stable → amiodarone 150 mg over 10 min or procainamide; never verapamil/diltiazem.' },
+      { id: 'torsades', s: 'rhythm', n: 'Torsades de pointes', aka: 'torsades polymorphic vt long qt twisting', topic: 'torsades', notes: 'polymorphic-vt-and-torsades-de-pointes-tdp',
+        look: 'Polymorphic VT twisting around the baseline, after a long QT',
+        crit: ['Polymorphic VT: QRS amplitude and axis rotate ("twisting of the points")', 'Rate 160–250/min', 'Preceded by QT prolongation, often a short–long–short sequence'],
+        mimic: [['Polymorphic VT with normal QT', 'Usually ischaemic'], ['Artefact', 'Narrow complexes march through the "VT"']],
+        act: 'Sustained → immediate unsynchronised shock. Magnesium for recurrence; stop QT-prolonging drugs; correct K⁺/Mg²⁺.' },
+
+      // ---------------------------------------------------------------- electrolytes & drugs
+      { id: 'hyperk', s: 'lytes', n: 'Hyperkalaemia', aka: 'hyperkalaemia potassium peaked t sine wave', topic: 'hyperk', notes: 'hyperkalaemia-ecg-library',
+        look: 'Peaked narrow T waves → flat P, long PR → wide QRS → sine wave',
+        crit: ['Tall, narrow, peaked ("tented") T waves', 'P waves flatten and disappear; PR lengthens', 'QRS widens, bizarre; bradycardia, blocks, junctional/escape rhythms', 'Sine-wave pattern → imminent arrest', 'ECG severity correlates only loosely with the K⁺ level'],
+        mimic: [['Hyperacute T waves', 'Broader T, in one territory'], ['Benign early repolarisation', 'Asymmetric T, J-point notch']],
+        act: 'ECG changes = emergency: IV calcium to stabilise the membrane, insulin + glucose, treat the cause, dialysis if needed.' },
+      { id: 'hypok', s: 'lytes', n: 'Hypokalaemia', aka: 'hypokalaemia u wave potassium', topic: 'hypok', notes: 'hypokalaemia-ecg-library',
+        look: 'Flat T waves, prominent U waves, ST depression',
+        crit: ['T-wave flattening or inversion', 'Prominent U waves (best V2–V3), may fuse with T → long "QU" interval', 'ST depression', 'Ectopy; risk of torsades'],
+        mimic: [['Long QT syndrome', 'True QT long, no U waves'], ['Digoxin effect', 'Sagging ST, short QT']],
+        act: 'Replace potassium (and magnesium); stop causes; monitor.' },
+      { id: 'hyperca', s: 'lytes', n: 'Hypercalcaemia', aka: 'hypercalcaemia short qt calcium', topic: 'hyperca', notes: 'hypercalcaemia-ecg-library',
+        look: 'Short QT from a short ST segment',
+        crit: ['Short QT interval (short or absent ST segment)', 'At very high levels: J (Osborn) waves, AV block, arrhythmias'],
+        mimic: [['Short QT syndrome / digoxin', 'Clinical context, calcium level']],
+        act: 'Check calcium; IV fluids and treat the cause.' },
+      { id: 'hypoca', s: 'lytes', n: 'Hypocalcaemia', aka: 'hypocalcaemia long qt calcium long st', topic: 'hypoca', notes: 'hypocalcaemia-ecg-library',
+        look: 'Long QT from a long, flat ST segment; T wave normal',
+        crit: ['QTc prolonged because the ST segment is long and flat', 'T wave itself normal width'],
+        mimic: [['Hypokalaemia', 'U waves and flat T rather than a long ST']],
+        act: 'Check calcium and magnesium; replace.' },
+      { id: 'dig', s: 'lytes', n: 'Digoxin effect & toxicity', aka: 'digoxin reverse tick salvador dali toxicity', topic: 'digoxin', notes: 'digoxin-effect-ecg-library',
+        look: 'Sagging "reverse tick" ST depression; toxicity = ectopy + block',
+        crit: ['Effect: down-sloping ST depression with a "reverse tick" shape, short QT, flattened T waves', 'Toxicity: frequent PVCs/bigeminy, bidirectional VT, atrial tachycardia with block, accelerated junctional rhythm, AV block, regularised AF'],
+        mimic: [['Ischaemic ST depression', 'Horizontal, not sagging; QT not short']],
+        act: 'Effect alone needs no treatment. Toxicity: stop digoxin, check K⁺, digoxin-specific antibodies for life-threatening toxicity.' },
+      { id: 'tca', s: 'lytes', n: 'TCA / sodium-channel blocker toxicity', aka: 'tricyclic overdose tca sodium channel avr', topic: 'tca_tox', notes: 'tricyclic-overdose-sodium-channel-blocker-toxicity',
+        look: 'Sinus tachycardia + wide QRS + tall terminal R in aVR',
+        crit: ['Sinus tachycardia', 'QRS > 100 ms (seizure risk; > 160 ms: VT risk)', 'Terminal R wave in aVR > 3 mm (R/S > 0.7)', 'Right deviation of the terminal QRS'],
+        mimic: [['RBBB', 'rSR′ in V1, no tachycardia/overdose story']],
+        act: 'Sodium bicarbonate (class 1 for TCA cardiotoxicity); avoid class Ia/Ic antiarrhythmics.' },
+      { id: 'longqt', s: 'lytes', n: 'Long QT', aka: 'long qt qtc bazett fridericia', topic: 'x_lqts', notes: 'qt-interval-ecg-library',
+        look: 'QTc > 450 ms (men) / > 460 ms (women); > 500 ms high risk',
+        crit: ['Measure QT in II or V5 from QRS start to T end (tangent method)', 'QTc > 450 ms (men), > 460 ms (women)', 'QTc > 500 ms: high risk of torsades', 'Use Fridericia at fast or slow heart rates (Bazett over-corrects when fast)', 'Rule of thumb: T ends past halfway between R waves at normal rates'],
+        mimic: [['Hypokalaemia U waves', 'Don\'t include the U wave'], ['Bundle branch block', 'Wide QRS lengthens QT — adjust']],
+        act: 'Stop QT-prolonging drugs, correct K⁺/Mg²⁺, monitor; congenital long QT → cardiology.' },
+
+      // ---------------------------------------------------------------- mimics & others
+      { id: 'pericarditis', s: 'mimic', n: 'Acute pericarditis', aka: 'pericarditis pr depression spodick diffuse ste', topic: 'pericarditis', notes: 'pericarditis-ecg-library',
+        look: 'Widespread concave STE + PR depression; PR elevation and STD in aVR',
+        crit: ['Widespread concave ST elevation (I, II, aVL, aVF, V2–V6)', 'PR depression; PR elevation + ST depression in aVR (± V1)', 'No reciprocal ST depression except aVR/V1', 'Spodick sign: down-sloping TP segment', 'STE/T ratio in V6 ≥ 0.25'],
+        mimic: [['Inferior STEMI', 'STE III > II, reciprocal STD in aVL'], ['Benign early repolarisation', 'STE/T ratio in V6 < 0.25, stable']],
+        act: 'Avoid misdiagnosis: any reciprocal change or STE III > II → treat as STEMI. Pericarditis: NSAID/colchicine; echo for effusion.' },
+      { id: 'ber', s: 'mimic', n: 'Benign early repolarisation', aka: 'ber early repolarisation j point notch fish hook', topic: 'early_repol', notes: 'benign-early-repolarisation-ecg-library',
+        look: 'Concave STE mostly V2–V5 with a notched J point, in young people',
+        crit: ['Mild concave ST elevation, mostly V2–V5', 'Notched or slurred J point ("fish hook")', 'Tall, slightly asymmetric T waves', 'STE/T ratio in V6 < 0.25', 'Stable over time; no reciprocal changes'],
+        mimic: [['Anterior STEMI', 'Reciprocal change, evolving, convex or large STE'], ['Pericarditis', 'PR depression, STE/T ≥ 0.25 in V6']],
+        act: 'A diagnosis of exclusion — compare with old ECGs and repeat if any symptoms.' },
+      { id: 'brugada', s: 'mimic', n: 'Brugada pattern', aka: 'brugada coved saddleback v1 v2', topic: 'brugada', notes: 'brugada-syndrome-ecg-library',
+        look: 'Coved ST elevation ≥ 2 mm into an inverted T wave in V1–V2',
+        crit: ['Type 1 (diagnostic): coved ST elevation ≥ 2 mm falling into a negative T wave in ≥ 1 of V1–V2', 'Can be recorded with V1–V2 in the 2nd–4th intercostal spaces', 'Type 2 "saddleback" is suggestive only'],
+        mimic: [['RBBB', 'Wide S in I/V6'], ['Anterior STEMI', 'Reciprocal change, evolution'], ['Pectus / lead placement', 'Changes with lead position']],
+        act: 'Type 1 + syncope or family history of sudden death → cardiology (ICD assessment). Fever and some drugs unmask it — treat fever.' },
+      { id: 'pe', s: 'mimic', n: 'Pulmonary embolism', aka: 'pe s1q3t3 rv strain', topic: 'pe_s1q3t3', notes: 'ecg-changes-in-pulmonary-embolism',
+        look: 'Sinus tachycardia ± right heart strain (T inversion V1–V3 and III)',
+        crit: ['Sinus tachycardia (most common)', 'RV strain: T-wave inversion in V1–V4 and the inferior leads; simultaneous T inversion in III and V1 is the most specific', 'New RBBB, right axis deviation, P pulmonale, atrial arrhythmias', 'S1Q3T3 in ~20% — neither sensitive nor specific'],
+        mimic: [['Anterior ischaemia (Wellens)', 'T inversion V1–V3 but not in III; chest pain story']],
+        act: 'The ECG can\'t rule PE in or out — use clinical probability, D-dimer and CT pulmonary angiography.' },
+      { id: 'lvaneurysm', s: 'mimic', n: 'LV aneurysm (persistent STE)', aka: 'lv aneurysm persistent st elevation old q waves', topic: 'x_lvaneurysm', notes: 'left-ventricular-aneursym-ecg-library',
+        look: 'Old Q waves with persistent ST elevation and small T waves',
+        crit: ['ST elevation persisting weeks after an MI', 'Deep Q waves / QS complexes in the same leads', 'Relatively small T waves (T/QRS amplitude ratio < 0.36 favours aneurysm)'],
+        mimic: [['Acute anterior STEMI', 'Tall T waves (T/QRS > 0.36), new symptoms, changing ECGs']],
+        act: 'Compare with old ECGs; echo. Doesn\'t need emergency reperfusion if unchanged.' },
+      { id: 'hypothermia', s: 'mimic', n: 'Hypothermia', aka: 'hypothermia osborn j wave', topic: 'hypothermia', notes: 'hypothermia-ecg-library',
+        look: 'Osborn (J) waves, bradycardia, long intervals, shivering artefact',
+        crit: ['Osborn (J) wave: positive notch at the J point, larger as temperature falls', 'Sinus bradycardia; long PR, QRS and QT', 'Shivering artefact; AF and VF at low temperatures'],
+        mimic: [['Hypercalcaemia', 'J waves with a short QT'], ['Brugada / early repolarisation', 'Normal temperature']],
+        act: 'Rewarm; handle gently. In arrest: continue CPR and rewarm.' },
+      { id: 'cerebralt', s: 'mimic', n: 'Cerebral T waves (raised ICP)', aka: 'cerebral t wave raised icp subarachnoid deep t', topic: 'cerebral_t', notes: 'raised-intracranial-pressure-ecg-library',
+        look: 'Giant, wide, deeply inverted T waves with a long QT',
+        crit: ['Deep, broad T-wave inversion, often widespread', 'Marked QT prolongation', 'Bradycardia (Cushing reflex)'],
+        mimic: [['Wellens type B', 'V2–V3, chest-pain story'], ['Takotsubo / apical HCM', 'Echo findings']],
+        act: 'Think subarachnoid haemorrhage or raised ICP: neurological exam and CT head.' },
+      { id: 'leadrev', s: 'mimic', n: 'Limb lead reversal (LA–RA)', aka: 'lead reversal la ra arm leads swapped', topic: 'lead_reversal', notes: 'ecg-limb-lead-reversal-ecg-library',
+        look: 'Lead I completely negative (P, QRS and T) and aVR positive',
+        crit: ['Inverted P, QRS and T in lead I', 'Upright P and QRS in aVR', 'Leads II and III swapped; aVR and aVL swapped; chest leads normal'],
+        mimic: [['Dextrocardia', 'Chest leads show poor R progression (R falls across V1–V6)']],
+        act: 'Re-record the ECG with correct leads before interpreting.' },
+      { id: 'paced', s: 'mimic', n: 'Paced rhythm', aka: 'paced pacemaker spikes vvi', topic: 'paced', notes: 'pacemaker-rhythms-normal-patterns',
+        look: 'Pacing spikes before P waves and/or wide LBBB-like QRS',
+        crit: ['Ventricular pacing: spike then a wide QRS (RV pacing looks like LBBB)', 'Atrial pacing: spike then a P wave', 'Expected discordant ST–T changes'],
+        mimic: [['LBBB', 'No spikes (spikes can be tiny on some recorders)']],
+        act: 'Check capture and sensing; suspected MI → Sgarbossa criteria apply.' }
+    ];
+
+    // =========================================================================
+    // v18 ECG ATLAS — the home screen: look a pattern up in seconds
+    // home: search · most looked-up · favourites · recent · sections
+    // pattern page: recognise · criteria · real example · look-alikes · what to do · learn / see live / practise / notes
+    // =========================================================================
+    const ATLAS_KEY = 'ecgStudio.atlas.v1';
+    const atlasStore = (() => { try { return JSON.parse(localStorage.getItem(ATLAS_KEY) || '{}'); } catch (e) { return {}; } })();
+    const atlasSave = () => { try { localStorage.setItem(ATLAS_KEY, JSON.stringify(atlasStore)); } catch (e) {} };
+    const ATLAS_BY_ID = Object.fromEntries(ATLAS.map(a => [a.id, a]));
+    const ATLAS_TOP = ['stemi_crit', 'lbbb', 'rbbb', 'chb', 'lvh', 'wellens', 'dewinter', 'sgarbossa', 'hyperk', 'vt', 'af', 'pericarditis'];
+    let atlasView = { screen: 'home' }, atlasQuery = '';
+
+    function atlasRoute() { return atlasView.screen === 'item' ? '#/atlas/' + atlasView.id : '#/atlas'; }
+    function atlasFromRoute(p) { atlasView = p[1] && ATLAS_BY_ID[p[1]] ? { screen: 'item', id: p[1] } : { screen: 'home' }; }
+    function openAtlas(id) {
+      atlasView = { screen: 'item', id };
+      atlasStore.recent = [id].concat((atlasStore.recent || []).filter(x => x !== id)).slice(0, 8); atlasSave();
+      if (appMode !== 'atlas') switchMode('atlas'); else { renderAtlas(); setRoute('#/atlas/' + id); }
+      window.scrollTo(0, 0);
+    }
+    function renderAtlas() {
+      const host = document.getElementById('atlasRoot');
+      if (!host) return;
+      if (atlasView.screen === 'item' && ATLAS_BY_ID[atlasView.id]) return renderAtlasItem(host, ATLAS_BY_ID[atlasView.id]);
+      renderAtlasHome(host);
+    }
+    const atlasRow = (a) => `<button type="button" class="atlas-row" data-atlas="${a.id}"><span class="atlas-row-n">${esc(a.n)}${a.eq ? ' <b class="atlas-eq">OMI</b>' : ''}</span><span class="atlas-row-l">${esc(a.look)}</span></button>`;
+    function atlasMatches(q) {
+      q = q.trim().toLowerCase(); if (!q) return [];
+      const words = q.split(/\s+/);
+      return ATLAS.map(a => { const toks = (a.n + ' ' + (a.aka || '') + ' ' + a.look).toLowerCase().split(/[^a-z0-9\u2032']+/); const ok = words.every(w => toks.some(t => t.startsWith(w))); const rank = a.n.toLowerCase().startsWith(q) ? 0 : (a.aka || '').toLowerCase().split(' ').includes(q) ? 1 : 2; return ok ? [a, rank] : null; })
+        .filter(Boolean).sort((x, y) => x[1] - y[1]).map(x => x[0]);
+    }
+    function renderAtlasHome(host) {
+      const fav = (atlasStore.fav || []).filter(id => ATLAS_BY_ID[id]), rec = (atlasStore.recent || []).filter(id => ATLAS_BY_ID[id]);
+      host.innerHTML = `
+        <div class="atlas-hero">
+          <h1>Find an ECG pattern</h1>
+          <p class="muted">Criteria, look-alikes and a real example for each — in seconds.</p>
+          <div class="atlas-search"><input id="atlasSearch" type="search" class="nt-search" placeholder="Search: LBBB, Wellens, hyperkalaemia, LVH…" value="${esc(atlasQuery)}" autocomplete="off"></div>
+          <div id="atlasResults"></div>
+        </div>
+        <div id="atlasBody">
+          <h3 class="atlas-h">Most looked-up</h3>
+          <div class="atlas-chips">${ATLAS_TOP.map(id => `<button type="button" class="cat-chip" data-atlas="${id}">${esc(ATLAS_BY_ID[id].n.replace(/ \(.*\)$/, ''))}</button>`).join('')}</div>
+          ${fav.length ? `<h3 class="atlas-h">★ Favourites</h3><div class="atlas-list">${fav.map(id => atlasRow(ATLAS_BY_ID[id])).join('')}</div>` : ''}
+          ${rec.length ? `<h3 class="atlas-h">Recently viewed</h3><div class="atlas-chips">${rec.slice(0, 6).map(id => `<button type="button" class="cat-chip" data-atlas="${id}">${esc(ATLAS_BY_ID[id].n.replace(/ \(.*\)$/, ''))}</button>`).join('')}</div>` : ''}
+          ${ATLAS_SECTIONS.map(([s, label]) => `<details class="atlas-sec" ${s === 'equiv' || s === 'bbb' ? 'open' : ''}><summary><span>${esc(label)}</span><span class="muted">${ATLAS.filter(a => a.s === s).length}</span></summary><div class="atlas-list">${ATLAS.filter(a => a.s === s).map(atlasRow).join('')}</div></details>`).join('')}
+          <div class="atlas-more">
+            <button class="panel atlas-go" type="button" data-go="learn"><strong>Learn it properly →</strong><span class="muted">The course: from paper and leads to expert patterns</span></button>
+            <button class="panel atlas-go" type="button" data-go="practice"><strong>Test yourself →</strong><span class="muted">Real ECGs, the quiz, your daily session</span></button>
+            <button class="panel atlas-go" type="button" data-go="acls"><strong>Run a code →</strong><span class="muted">ACLS simulations</span></button>
+          </div>
+          <p class="muted learn-foot">Criteria summarised from the AHA/ACC/HRS ECG standardisation recommendations, the Fourth Universal Definition of MI and the LITFL ECG Library (CC BY-NC-SA 4.0); example ECGs © Life in the Fast Lane. For learning — interpret every ECG in its clinical context.</p>
+        </div>`;
+      const bind = (root) => root.querySelectorAll('[data-atlas]').forEach(b => b.onclick = () => openAtlas(b.dataset.atlas));
+      bind(host);
+      host.querySelectorAll('[data-go]').forEach(b => b.onclick = () => goNav(b.dataset.go));
+      const inp = host.querySelector('#atlasSearch'), out = host.querySelector('#atlasResults'), body = host.querySelector('#atlasBody');
+      const draw = () => {
+        atlasQuery = inp.value; const r = atlasMatches(atlasQuery);
+        body.hidden = !!atlasQuery.trim();
+        out.innerHTML = atlasQuery.trim() ? (r.length ? `<div class="atlas-list">${r.map(atlasRow).join('')}</div>` : '<p class="muted">No pattern matches.</p>')
+          + `<button type="button" class="btn atlas-all" data-gs="1">Search lessons, notes and cases for “${esc(atlasQuery.trim())}” →</button>` : '';
+        bind(out);
+        const gs = out.querySelector('[data-gs]'); if (gs) gs.onclick = () => { openSearch(); const i = document.getElementById('gsInput'); i.value = atlasQuery.trim(); i.dispatchEvent(new Event('input')); };
+      };
+      inp.oninput = draw; draw();
+    }
+    function renderAtlasItem(host, a) {
+      const inSec = ATLAS.filter(x => x.s === a.s), k = inSec.indexOf(a), prev = inSec[k - 1], next = inSec[k + 1];
+      const fav = (atlasStore.fav || []).includes(a.id);
+      const t = TOPIC_BY_ID[a.topic];
+      let ex = []; try { ex = examplesForTopic(a.topic); } catch (e) {}
+      if (!ex.length && RX_EXAMPLES[a.notes]) ex = RX_EXAMPLES[a.notes].map(e => ({ ...e, slug: a.notes }));
+      if (!ex.length && LITFL_NOTES[a.notes]) ex = (LITFL_NOTES[a.notes].images || []).map(i => ({ src: i.src, cap: i.cap, slug: a.notes }));
+      let cs = []; try { cs = casesForTopic(a.topic); } catch (e) {}
+      const secName = (ATLAS_SECTIONS.find(s => s[0] === a.s) || [0, ''])[1];
+      const exFig = (e) => `<div class="atlas-ex">${figHtml(e.src, (e.cap || e.heading || '') + (LITFL_TITLES[e.slug] ? ' — ' + LITFL_TITLES[e.slug] : ''))}${e.notes && e.notes.length ? `<ul>${e.notes.slice(0, 4).map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}</div>`;
+      host.innerHTML = `<article class="atlas-item">
+        <div class="atlas-item-top"><span class="atlas-sec-l">${esc(secName)}</span><button type="button" class="atlas-fav ${fav ? 'on' : ''}" data-fav="1" aria-label="${fav ? 'Remove from favourites' : 'Add to favourites'}">${fav ? '★' : '☆'}</button></div>
+        <h1 class="atlas-title">${esc(a.n)}${a.eq ? ' <b class="atlas-eq">STEMI equivalent</b>' : ''}</h1>
+        <p class="atlas-look">${esc(a.look)}</p>
+        <section class="panel atlas-crit"><h2>Criteria</h2><ol>${a.crit.map(c => `<li>${esc(c)}</li>`).join('')}</ol></section>
+        ${ex.length ? `<section class="atlas-exwrap"><h2>Example</h2>${exFig(ex[0])}${ex.length > 1 ? `<details class="atlas-moreex"><summary>${ex.length - 1} more example${ex.length > 2 ? 's' : ''}</summary>${ex.slice(1, 7).map(exFig).join('')}</details>` : ''}<p class="muted atlas-cc">Example ECG © Life in the Fast Lane, CC BY-NC-SA 4.0.</p></section>` : ''}
+        ${a.mimic && a.mimic.length ? `<section class="panel atlas-mimic"><h2>Look-alikes</h2><ul>${a.mimic.map(m => `<li><strong>${esc(m[0])}</strong> — ${esc(m[1])}</li>`).join('')}</ul></section>` : ''}
+        <section class="panel atlas-act"><h2>What to do</h2><p>${esc(a.act)}</p></section>
+        <div class="atlas-actions">
+          ${t ? `<button class="btn btn-primary" type="button" data-topic="${t.id}">${t.kind === 'sim' ? '▶ See it live + lesson' : '☰ Lesson'}</button>` : ''}
+          ${cs.length ? `<button class="btn" type="button" data-practise="1">Practise on ${cs.length} real ECG${cs.length > 1 ? 's' : ''}</button>` : ''}
+          ${LITFL_NOTES[a.notes] ? `<button class="btn" type="button" data-notes="${a.notes}">Full LITFL notes</button>` : ''}
+        </div>
+        <nav class="atlas-pn">${prev ? `<button class="btn" type="button" data-atlas="${prev.id}">← ${esc(prev.n.replace(/ \(.*\)$/, ''))}</button>` : '<span></span>'}${next ? `<button class="btn" type="button" data-atlas="${next.id}">${esc(next.n.replace(/ \(.*\)$/, ''))} →</button>` : '<span></span>'}</nav>
+      </article>`;
+      bindFigs(host);
+      host.querySelectorAll('[data-atlas]').forEach(b => b.onclick = () => openAtlas(b.dataset.atlas));
+      host.querySelector('[data-fav]').onclick = () => { const f = atlasStore.fav = atlasStore.fav || []; const i = f.indexOf(a.id); if (i >= 0) f.splice(i, 1); else f.unshift(a.id); atlasSave(); renderAtlas(); };
+      const tb = host.querySelector('[data-topic]'); if (tb) tb.onclick = () => openTopic(tb.dataset.topic);
+      const nb = host.querySelector('[data-notes]'); if (nb) nb.onclick = () => openNotes(nb.dataset.notes);
+      const pb = host.querySelector('[data-practise]'); if (pb) pb.onclick = () => { const c = cs.find(x => !caseState(x.id)) || cs[0]; rxCurrent = null; openCase(c.id); };
+    }
 
     // =========================================================================
     // v16 ACLS — 2025 AHA adult advanced life support: interactive algorithms (with a switcher),
@@ -13792,6 +14338,7 @@ const EXTEND = [
     // changing them: each tab owns one or more of those views; Practice and Library get sub-tabs.
     // =========================================================================
     const ICON = {
+      home: '<path d="M4 4.5h6.5a2 2 0 0 1 1.5.7 2 2 0 0 1 1.5-.7H20v15h-6.5a2 2 0 0 0-1.5.7 2 2 0 0 0-1.5-.7H4z"/><path d="M12 5.2v15"/><path d="M6.5 11h2l.8-2 1.2 4 .8-2h1.2"/>',
       today: '<path d="M4 6h16M4 6v13a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V6M8 3v5M16 3v5M8 13l3 3 5-6"/>',
       learn: '<path d="M3 6l9-3 9 3-9 3-9-3zM6 8v5c0 2 3 4 6 4s6-2 6-4V8M21 6v6"/>',
       practice: '<path d="M2 12h4l2-6 4 13 3-9 2 2h5"/>',
@@ -13802,21 +14349,21 @@ const EXTEND = [
     };
     const svgIcon = (k) => `<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
     const NAV = [
-      { id: 'today', label: 'Today', modes: ['today', 'session'] },
-      { id: 'learn', label: 'Learn', modes: ['learn', 'review', 'cards'], subs: [['learn', 'Pathway'], ['review', 'Quick review'], ['cards', 'Flashcards']] },
-      { id: 'practice', label: 'Practice', modes: ['cases', 'quiz'], subs: [['cases', 'Real ECGs'], ['quiz', 'Simulated quiz']] },
+      { id: 'home', label: 'Home', modes: ['atlas'] },
+      { id: 'learn', label: 'Learn', modes: ['learn', 'cards', 'studio'], subs: [['learn', 'Course'], ['cards', 'Flashcards'], ['studio', 'Simulator']] },
+      { id: 'practice', label: 'Practice', modes: ['today', 'session', 'cases', 'quiz'], subs: [['today', 'Daily'], ['cases', 'Real ECGs'], ['quiz', 'Simulated quiz']] },
       { id: 'acls', label: 'ACLS', modes: ['acls'] },
-      { id: 'library', label: 'More', modes: ['notes', 'compare', 'tools', 'studio'], subs: [['notes', 'LITFL notes'], ['compare', 'Compare'], ['tools', 'Tools'], ['studio', 'Simulator']] }
+      { id: 'library', label: 'More', modes: ['notes', 'review', 'compare', 'tools'], subs: [['notes', 'Notes'], ['review', 'Review'], ['compare', 'Compare'], ['tools', 'Tools']] }
     ];
     const NAV_OF = {};
     NAV.forEach(n => n.modes.forEach(m => { NAV_OF[m] = n; }));
-    const lastSub = { learn: 'learn', practice: 'cases', library: 'notes' };
+    const lastSub = { learn: 'learn', practice: 'today', library: 'notes' };
 
     function renderNav() {
       const nav = document.getElementById('appNav');
       if (!nav) return;
       // a real ECG inside the daily session still belongs to Today (no Practice tab, no sub-tabs)
-      const cur = appMode === 'cases' && inSessionCase() ? NAV_OF.today : NAV_OF[appMode];
+      const cur = NAV_OF[appMode];
       nav.innerHTML = NAV.map(n => `<button class="app-nav-btn ${cur && cur.id === n.id ? 'active' : ''}" type="button" data-nav="${n.id}" aria-label="${n.label}" ${cur && cur.id === n.id ? 'aria-current="page"' : ''}>${svgIcon(n.id)}<span>${n.label}</span></button>`).join('');
       nav.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => goNav(b.dataset.nav));
       const sub = document.getElementById('subNav');
@@ -13832,7 +14379,8 @@ const EXTEND = [
       const n = NAV.find(x => x.id === id);
       if (!n) return;
       if (id === 'practice' && appMode === 'cases') rxCurrent = null;
-      if (id === 'learn' && appMode === 'review') reviewCur = null;
+      if (id === 'library' && appMode === 'review') reviewCur = null;
+      if (id === 'home' && appMode === 'atlas') atlasView = { screen: 'home' };
       if (id === 'acls' && appMode === 'acls' && (!SIM || SIM.ended || aclsView.screen !== 'sim')) aclsView = { screen: 'hub' };
       switchMode(n.subs ? lastSub[id] : n.modes[0]);
       window.scrollTo(0, 0);
@@ -13876,11 +14424,13 @@ const EXTEND = [
       if (m === 'cases' && inSessionCase()) return '#/session';
       if (m === 'cases' && rxCurrent) return '#/case/' + rxCurrent;
       if (m === 'studio' && typeof currentId !== 'undefined') return '#/studio/' + currentId;
-      if (m === 'review') return reviewCur ? '#/review/' + reviewCur : '#/learn/review';
+      if (m === 'review') return reviewCur ? '#/review/' + reviewCur : '#/library/review';
       if (m === 'learn') return '#/learn';
       if (m === 'cards') return '#/learn/cards';
       if (m === 'session') return '#/session';
       if (m === 'acls') return aclsRoute();
+      if (m === 'atlas') return atlasRoute();
+      if (m === 'today') return '#/today';
       return n && n.subs ? `#/${n.id}/${m}` : '#/' + m;
     }
 
@@ -13964,8 +14514,9 @@ const EXTEND = [
         }
         else if (p[0] === 'read' && TOPIC_BY_ID[p[1]]) { openReader(p[1]); }
         else if (p[0] === 'acls') { aclsFromRoute(p); switchMode('acls'); }
+        else if (p[0] === 'atlas') { atlasFromRoute(p); switchMode('atlas'); }
         else if (p[0] === 'studio') { if (p[1] && DATA_BY_ID[p[1]]) selectRhythm(p[1]); switchMode('studio'); }
-        else if ((p[0] === 'practice' || p[0] === 'library') && NAV_OF[p[1]]) { if (p[1] === 'cases') rxCurrent = null; switchMode(p[1]); }
+        else if ((p[0] === 'practice' || p[0] === 'library') && NAV_OF[p[1]]) { if (p[1] === 'cases') rxCurrent = null; if (p[1] === 'review') reviewCur = null; switchMode(p[1]); }
         else if (['today', 'learn', 'settings'].includes(p[0])) { switchMode(p[0]); }
         else return false;
         return true;
@@ -13998,7 +14549,8 @@ const EXTEND = [
       if (appMode === 'session') return () => switchMode('today');
       if (appMode === 'cards' && deck) return () => { deck = null; renderCards(); window.scrollTo(0, 0); };
       if (appMode === 'review' && reviewCur) return () => { reviewCur = null; renderReview(); window.scrollTo(0, 0); };
-      if (appMode === 'settings') return () => switchMode('today');
+      if (appMode === 'settings') return () => switchMode('atlas');
+      if (appMode === 'atlas' && atlasView.screen === 'item') return () => { atlasView = { screen: 'home' }; renderAtlas(); setRoute('#/atlas', true); window.scrollTo(0, 0); };
       return null;
     }
     function updateBack() {
@@ -14039,6 +14591,7 @@ const EXTEND = [
       if (mode === 'session' && !sess && !document.getElementById('sessionRoot').innerHTML) { setTimeout(() => switchMode('today'), 0); }
       if (mode === 'settings') renderSettings();
       if (mode === 'acls') renderAcls(); else stopSimLoop();
+      if (mode === 'atlas') renderAtlas();
       renderNav();
       setRoute(modeRoute(mode));
       updateBack();
@@ -14108,7 +14661,7 @@ const EXTEND = [
       off.innerHTML = offlineBarHtml(); bindOfflineBar(off);
       const msg = (t) => { document.getElementById('setMsg').textContent = t; };
       document.getElementById('setExport').onclick = () => {
-        const data = { app: 'ECG Master Studio', exported: new Date().toISOString(), store: {} };
+        const data = { app: 'ECG Atlas', exported: new Date().toISOString(), store: {} };
         STORE_KEYS().forEach(k => { data.store[k] = localStorage.getItem(k); });
         const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
         const a = document.createElement('a');
@@ -14150,10 +14703,9 @@ const EXTEND = [
       const first = !started && !attempted;
       const card = (t, body, btn, act, cls) => `<div class="panel today-card ${cls || ''}"><h3>${t}</h3><div class="muted">${body}</div>${btn ? `<button class="btn ${cls === 'prim' ? 'btn-primary' : ''}" type="button" data-today="${act}">${btn}</button>` : ''}</div>`;
       host.innerHTML = `
-        <div class="today-head"><h2>${first ? 'Welcome' : 'Today'}</h2><p class="muted">${first ? 'Start with the Foundations — paper, leads, axis and a systematic read — then move into rhythms and real ECGs.' : `${started} / ${TOPICS.length} topics started · ${attempted} / ${RCASES.length} real ECGs attempted`}</p></div>
+        <div class="today-head"><h2>Daily practice</h2><p class="muted">${first ? 'A 15-minute mix of flashcards and real ECGs, weighted to your weak spots. Start here every day.' : `${attempted} / ${RCASES.length} real ECGs read · ${started} / ${TOPICS.length} topics started`}</p></div>
         <div class="panel today-card prim sess-cta"><h3>Daily session</h3><div class="muted">~15 minutes: ${Math.min(8, cardsDue().length) || 'new'} flashcard${cardsDue().length === 1 ? '' : 's'} due + real ECGs to read, mixed and weighted to your weak spots.</div><button class="btn btn-primary" type="button" data-today="session">${sess ? 'Resume session (' + (sess.i + 1) + ' / ' + sess.items.length + ') →' : 'Start daily session →'}</button></div>
         <div class="today-grid">
-          ${card(first ? 'Start learning' : 'Continue learning', `Next on your pathway: <strong>${esc(cont.name)}</strong>`, 'Open lesson →', 'continue', 'prim')}
           ${casesDue.length || quizDue || recallDue.length ? `<div class="panel today-card"><h3>Due for review</h3><div class="muted">Spaced repetition brings these back before you forget them.</div><div class="set-row">
             ${casesDue.length ? `<button class="btn btn-primary" type="button" data-today="casesdue">${casesDue.length} real ECG${casesDue.length > 1 ? 's' : ''}</button>` : ''}
             ${quizDue ? `<button class="btn btn-primary" type="button" data-today="quiz">${quizDue} rhythm${quizDue > 1 ? 's' : ''}</button>` : ''}</div>
@@ -14205,11 +14757,13 @@ const EXTEND = [
         const r = globalSearch(input.value);
         if (!r) { out.innerHTML = ''; return; }
         const sec = (t, items) => items ? `<div class="gs-sec"><div class="rx-label">${t}</div>${items}</div>` : '';
-        out.innerHTML = (sec('Topics', r.topics.map(t => `<button class="gs-item" type="button" data-gtopic="${t.id}"><span>${esc(t.name)}</span><span class="muted">${t.kind === 'sim' ? 'Live ECG lesson' : 'Reading lesson'}</span></button>`).join('')) +
+        const atl = typeof atlasMatches === 'function' ? atlasMatches(input.value).slice(0, 6) : [];
+        out.innerHTML = (sec('Atlas', atl.map(a => `<button class="gs-item" type="button" data-gatlas="${a.id}"><span>${esc(a.n)}</span><span class="muted">Criteria</span></button>`).join('')) + sec('Topics', r.topics.map(t => `<button class="gs-item" type="button" data-gtopic="${t.id}"><span>${esc(t.name)}</span><span class="muted">${t.kind === 'sim' ? 'Live ECG lesson' : 'Reading lesson'}</span></button>`).join('')) +
           sec('LITFL notes', r.notes.map(([s, n]) => `<button class="gs-item" type="button" data-gnotes="${s}"><span>${esc(n.title)}</span><span class="muted">Notes</span></button>`).join('')) +
           sec('Cases', r.cases.map(c => `<button class="gs-item" type="button" data-gcase="${c.id}"><span>${esc(c.title)}</span><span class="muted">${esc(c.vignette.slice(0, 60))}</span></button>`).join(''))) ||
           '<p class="muted">Nothing found.</p>';
         out.querySelectorAll('[data-gtopic]').forEach(b => b.onclick = () => openTopic(b.dataset.gtopic));
+        out.querySelectorAll('[data-gatlas]').forEach(b => b.onclick = () => { const m = document.getElementById('lessonModal'); if (m) m.classList.remove('open'); openAtlas(b.dataset.gatlas); });
         out.querySelectorAll('[data-gnotes]').forEach(b => b.onclick = () => openNotes(b.dataset.gnotes));
         out.querySelectorAll('[data-gcase]').forEach(b => b.onclick = () => openCase(b.dataset.gcase));
       };
@@ -14293,6 +14847,15 @@ const EXTEND = [
       el.textContent = [t('quizMode'), t('quizOrder'), t('quizFilter')].join(' · ');
     }
 
+    // Simulator: the everyday controls stay visible; the rest go behind "More controls" on phones
+    function compactStudio() {
+      const play = document.getElementById('playPauseBtn'); if (!play || play.parentElement.querySelector('.ctl-more')) return;
+      const box = play.parentElement;
+      ['sidebarToggleBtn', 'annToggleBtn', 'audioBtn', 'gainBtn'].forEach(id => { const b = document.getElementById(id); if (b) b.classList.add('ctl-extra'); });
+      const t = document.createElement('button'); t.type = 'button'; t.className = 'btn ctl-more'; t.textContent = 'More controls ▾';
+      t.onclick = () => { box.classList.toggle('show-extra'); t.textContent = box.classList.contains('show-extra') ? 'Fewer controls ▴' : 'More controls ▾'; };
+      box.appendChild(t);
+    }
     // Compare: one row of shortcuts to the four sections of this long page
     function compareJumps() {
       const v = document.getElementById('view-compare');
@@ -14318,14 +14881,14 @@ const EXTEND = [
     // =========================================================================
     const WELCOME_KEY = 'ecgStudio.welcome.v1';
     const WELCOME = [
-      { h: 'Welcome to ECG Master Studio', b: `<p>Learn to read ECGs the way you will use them on the ward: short lessons, live simulated strips you can pause and measure, and hundreds of real ECGs to practise on.</p>
+      { h: 'Welcome to ECG Atlas', b: `<p>Look up any ECG pattern in seconds, learn to read ECGs properly, practise on hundreds of real ECGs, and run cardiac-arrest simulations.</p>
           <p class="muted">Made for doctors in training. It works offline once installed. It is a learning tool, not for clinical decisions.</p>` },
       { h: 'Five tabs at the bottom', b: `<ul class="wl-tabs">
-          <li>${svgIcon('today')}<div><strong>Today</strong> — your 15-minute daily session and anything due for review.</div></li>
-          <li>${svgIcon('learn')}<div><strong>Learn</strong> — the pathway from the basics (paper, leads, axis) to expert patterns, one lesson at a time.</div></li>
-          <li>${svgIcon('practice')}<div><strong>Practice</strong> — real ECGs to read and get marked on, plus a quiz on simulated strips.</div></li>
+          <li>${svgIcon('home')}<div><strong>Home</strong> — the ECG Atlas: criteria, look-alikes and a real example for 52 common patterns (LBBB, STEMI equivalents, LVH…).</div></li>
+          <li>${svgIcon('learn')}<div><strong>Learn</strong> — the course from the basics to expert patterns, flashcards, and the live rhythm simulator.</div></li>
+          <li>${svgIcon('practice')}<div><strong>Practice</strong> — your 15-minute daily session, real ECGs to read and get marked on, and the simulated-strip quiz.</div></li>
           <li>${svgIcon('acls')}<div><strong>ACLS</strong> — run a code: random cases with a live monitor, shocks, drugs and real endings, plus the 2025 algorithms and drills.</div></li>
-          <li>${svgIcon('library')}<div><strong>More</strong> — the full LITFL notes, comparisons, bedside tools (QTc…) and the rhythm simulator.</div></li></ul>` },
+          <li>${svgIcon('library')}<div><strong>More</strong> — the full LITFL notes, quick review, side-by-side comparisons and bedside tools (QTc…).</div></li></ul>` },
       { h: 'Good to know', b: `<ul class="wl-tips">
           <li><strong>‹ Back</strong> (top left) or swiping back always takes you one step back.</li>
           <li><strong>Search</strong> (top right) finds any topic, note or case.</li>
@@ -14386,18 +14949,33 @@ const EXTEND = [
     v6Init = function () {
       applyThemePref();
       document.getElementById('settingsBtn').onclick = () => switchMode('settings');
-      document.getElementById('searchBtn').onclick = () => openSearch();
+      document.getElementById('searchBtn').onclick = () => {
+        if (appMode === 'atlas' && atlasView.screen === 'home') { const i = document.getElementById('atlasSearch'); if (i) { window.scrollTo(0, 0); i.focus(); return; } }
+        openSearch();
+      };
       const hadRoute = /^#\//.test(INITIAL_HASH);
       const keepI = hs().i || 0;   // a reload keeps its place in history
       if (hadRoute) replaceEntry(INITIAL_HASH, { i: keepI });
       routeLock++; try { _v9Init(); } finally { routeLock--; }
-      if (!(hadRoute && applyRoute())) { routeLock++; switchMode('today'); routeLock--; replaceEntry('#/today', { i: keepI }); }
+      if (!(hadRoute && applyRoute())) { routeLock++; switchMode('atlas'); routeLock--; replaceEntry('#/atlas', { i: keepI }); }
       // a notes / lesson address opened directly: its sheet is this history step
       if (modalOpen()) replaceEntry(location.hash, { i: keepI, ov: 'lessonModal', ovDepth: 1 });
       OV_ORDER.forEach(id => { ovWas[id] = ovOpen(id); });
       document.getElementById('appBackBtn').onclick = goBack;
       updateBack();
-      syncTopbarH(); compactQuiz(); compareJumps(); updateFab();
+      syncTopbarH(); compactQuiz(); compactStudio(); updateFab();
+      // the app opens from the phone's cache; when a newer version has been downloaded, offer a reload
+      if ('serviceWorker' in navigator) {
+        const hadController = !!navigator.serviceWorker.controller;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (!hadController || document.getElementById('updToast')) return;
+          const t = document.createElement('div'); t.id = 'updToast'; t.className = 'upd-toast';
+          t.innerHTML = '<span>A new version of ECG Atlas is ready.</span><span class="set-row" style="margin:0;flex-wrap:nowrap"><button class="btn" type="button" data-later="1">Later</button><button class="btn btn-primary" type="button" data-reload="1">Reload</button></span>';
+          t.querySelector('[data-reload]').onclick = () => location.reload();
+          t.querySelector('[data-later]').onclick = () => t.remove();
+          document.body.appendChild(t);
+        });
+      }
       let welcomed = true; try { welcomed = !!localStorage.getItem(WELCOME_KEY); } catch (e) {}
       if (!welcomed) setTimeout(showWelcome, 300);
       shellReady = true;

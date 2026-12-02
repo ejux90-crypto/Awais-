@@ -85,7 +85,7 @@
       if (rev) return 'reviewed';
       return 'new';
     }
-    const STATUS_LABEL = { new: 'Not started', reviewed: 'Reviewed', practising: 'In quiz rotation', shaky: 'Missed recently', mastered: 'Mastered' };
+    const STATUS_LABEL = { new: 'Not started', reviewed: 'Reviewed', practising: 'Practising in the quiz', shaky: 'Missed recently', mastered: 'Mastered' };
 
     function litflLinks(src, notRead) {
       if (!src || !src.length) return '';
@@ -297,30 +297,21 @@
       const pct = Math.round(100 * counts.reviewed / counts.total);
 
       let html = `
-        <div class="panel learn-hero">
-          <div class="learn-hero-text">
-            <h2>Your ECG pathway</h2>
-            <p class="muted">Foundations → Core → Advanced → Expert. For each topic: read the <strong>bottom line</strong>, study the <strong>live ECG</strong>, test yourself with <strong>recall cards</strong>, then prove it under pressure in the <strong>Quiz</strong>. Spaced repetition brings missed topics back.</p>
-            <div class="learn-progress" role="img" aria-label="${pct}% of topics started"><span style="width:${pct}%"></span></div>
-            <div class="learn-stats">
-              <span><strong>${counts.reviewed}</strong> / ${counts.total} topics started</span>
-              <span><strong>${counts.mastered}</strong> mastered</span>
-              <span><strong>${due}</strong> quiz reviews due</span>
-            </div>
-          </div>
-          <div class="learn-hero-actions">
-            <button class="btn btn-primary" type="button" id="learnContinue">Continue: ${esc(cont.name)} →</button>
-            <button class="btn btn-warn" type="button" id="learnDue">${due ? 'Review ' + due + ' due case' + (due > 1 ? 's' : '') : 'Quiz drill (spaced)'}</button>
-            <button class="btn" type="button" id="learnCases">Real ECGs (${RCASES.filter(c => c.src !== 'ptbxl').length} teaching cases + ${RCASES.filter(c => c.src === 'ptbxl').length} practice ECGs)</button>
-            <button class="btn" type="button" id="learnBlind">Blind reading drill</button>
+        <div class="panel course-hero">
+          <div class="course-top"><h2>Your course</h2><span class="muted">${counts.reviewed} / ${counts.total} topics · ${counts.mastered} mastered</span></div>
+          <div class="learn-progress" role="img" aria-label="${pct}% of topics started"><span style="width:${pct}%"></span></div>
+          <button class="btn btn-primary course-continue" type="button" id="learnContinue"><span class="muted-on">${counts.reviewed ? 'Continue' : 'Start'}</span>${esc(cont.name)} →</button>
+          <div class="course-links">
+            <button class="btn" type="button" id="learnDue">${due ? 'Review ' + due + ' due rhythm' + (due > 1 ? 's' : '') : 'Rhythm quiz'}</button>
+            <button class="btn" type="button" id="learnCases">Read real ECGs</button>
+            <button class="btn" type="button" id="learnBlind">Unlabelled ECGs</button>
           </div>
         </div>
-        <div class="learn-legend">
+        <details class="learn-legend-box"><summary>What do the dots mean?</summary><div class="learn-legend">
           <span><i class="tc-dot st-new"></i>Not started</span><span><i class="tc-dot st-reviewed"></i>Reviewed</span>
-          <span><i class="tc-dot st-practising"></i>In quiz rotation</span><span><i class="tc-dot st-shaky"></i>Missed recently</span><span><i class="tc-dot st-mastered"></i>Mastered</span>
+          <span><i class="tc-dot st-practising"></i>Practising in the quiz</span><span><i class="tc-dot st-shaky"></i>Missed recently</span><span><i class="tc-dot st-mastered"></i>Mastered</span>
           <span class="muted"><b class="tc-kind">Live ECG</b> lesson with a live strip · <b class="tc-kind">Reading</b> lesson</span>
-        </div>
-        <div class="level-jump">${[1, 2, 3, 4].map(l => `<button class="cat-chip" type="button" data-jump="${l}">L${l} ${LVL_NAME[l]}</button>`).join('')}</div>`;
+        </div></details>`;
 
       [1, 2, 3, 4].forEach(lvl => {
         const lv = TOPICS.filter(t => t.lvl === lvl);

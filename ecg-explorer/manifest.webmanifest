@@ -1,6 +1,6 @@
 {
-  "name": "ECG Master Studio",
-  "short_name": "ECG Studio",
+  "name": "ECG Atlas",
+  "short_name": "ECG Atlas",
   "description": "Offline ECG trainer: learning pathway, live 12-lead studio, LITFL cases, notes and PTB-XL practice ECGs.",
   "id": "./",
   "start_url": "./",

@@ -1,16 +1,18 @@
-// ECG Master Studio service worker (generated into sw.js by build.py; 06e3adcacd is replaced).
-// - App shell (index.html, manifest, icons): network-first, so a new version is picked up when online.
+// ECG Atlas service worker (generated into sw.js by build.py; 945072f489 is replaced).
+// - App shell (index.html, manifest, icons): cache-first, so the app opens instantly even on a slow network;
+//   it is refreshed in the background, and a new version arrives as a new service worker (the page offers Reload).
 // - ECG images (ecgs/...): cache-first; cached the first time they are viewed, or all at once from
 //   the in-app "Save for offline" button (which fetches offline.json and caches every listed file).
 // - Anything else (e.g. litfl.com images not bundled): straight to the network.
-const VERSION = '06e3adcacd';
+const VERSION = '945072f489';
 const SHELL = 'ecg-shell-' + VERSION;
 const IMAGES = 'ecg-images-v1';  // kept across app updates: image file names are content-stable
 const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './offline.json',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(SHELL_FILES)).then(() => self.skipWaiting()));
+  // cache: 'reload' bypasses the browser's HTTP cache, so a new version never stores an older copy of the page
+  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(SHELL_FILES.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -34,10 +36,13 @@ self.addEventListener('fetch', (e) => {
     }));
     return;
   }
-  // shell: network first, fall back to cache when offline
-  e.respondWith(fetch(req).then((res) => {
-    if (res.ok) { const copy = res.clone(); caches.open(SHELL).then((c) => c.put(req, copy)); }
-    return res;
-  }).catch(async () => (await caches.match(req, { ignoreSearch: true })) ||
-    (req.mode === 'navigate' ? caches.match('./index.html') : Response.error())));
+  // shell: answer from the cache at once; refresh the cached copy in the background
+  e.respondWith(caches.open(SHELL).then((c) => c.match(req, { ignoreSearch: true })).then((hit) => {
+    const net = fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then((res) => {
+      if (res.ok) { const copy = res.clone(); caches.open(SHELL).then((c) => c.put(req, copy)); }
+      return res;
+    });
+    if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
+    return net.catch(async () => (req.mode === 'navigate' ? caches.match('./index.html', { ignoreSearch: true }) : Response.error()));
+  }));
 });

@@ -84,8 +84,8 @@
       host.innerHTML = `
         <div class="panel learn-hero">
           <div class="learn-hero-text">
-            <h2>LITFL ECG Library <span class="muted" style="font-size:13px;font-weight:500;">— ${all.length} full teaching pages, ~${Math.round(words / 1000)}k words, offline</span></h2>
-            <p class="muted">The complete LITFL notes for each topic: ECG features, mechanism, causes, management and annotated example ECGs. Blue links jump between pages. Use it alongside the Learn path; every lesson links to its LITFL page.</p>
+            <h2>LITFL notes</h2>
+            <p class="muted">The full LITFL ECG Library — 159 topics, offline. Blue links jump between pages.</p>
             <input id="ntSearch" class="nt-search" type="search" placeholder="Search all LITFL notes (e.g. Sgarbossa, delta wave, hyperkalaemia, aVR)" value="${esc(notesQuery)}">
           </div>
         </div>

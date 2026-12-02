@@ -255,6 +255,10 @@ LEARN_SECTION = """    <!-- v9 sub-tabs (Practice / Library) -->
     </section>
 
     <!-- v8 LITFL NOTES VIEW -->
+    <section id="view-atlas" class="view-section">
+      <div id="atlasRoot"></div>
+    </section>
+
     <section id="view-notes" class="view-section">
       <div id="notesRoot"></div>
     </section>
@@ -383,7 +387,7 @@ def build():
 
     # Header / branding
     html = patch(html, "60 Resident-Grade ECGs • Dual &amp; 12-Lead 25 mm/s Studio • 2D Calipers, Bedside Tools &amp; Mobile-Ready • v5",
-                 "Learning pathway • live 12-lead studio • 599 real ECGs (LITFL + PTB-XL) • LITFL notes • spaced review",
+                 "Quick-reference atlas • learning course • 599 real ECGs • ACLS simulations",
                  "brand sub")
     html = patch(html, '<button class="seg-btn active" data-mode="studio" type="button">',
                  '<button class="seg-btn" data-mode="learn" type="button"><span class="tab-full">Learn Path</span><span class="tab-short">Learn</span></button>\n'
@@ -402,9 +406,10 @@ def build():
                  '        <button id="settingsBtn" class="btn icon-btn" type="button" aria-label="Settings" title="Settings">'
                  '<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
                  '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>', "app nav")
-    html = patch(html, '<div class="brand-title">ECG &amp; Arrhythmia Master Studio</div>', '<div class="brand-title">ECG Master Studio</div>', "short title")
+    html = patch(html, '<div class="brand-title">ECG &amp; Arrhythmia Master Studio</div>', '<div class="brand-title">ECG Atlas</div>', "short title")
     html = patch(html, '<button id="zoomCloseBtn" class="btn" type="button">Close (Esc)</button>',
                  '<button id="zoomCloseBtn" class="btn" type="button">✕ Close</button>', "lead zoom close label")
+    html = patch(html, '<h2 style="margin:0; font-size:17px;">ECG Telemetry Quiz Drill</h2>', '<h2 style="margin:0;">Rhythm quiz</h2>', "quiz title")
     # in-app Back (an installed iPhone app has no browser back button)
     html = patch(html, '<header class="topbar">\n      <div class="brand">',
                  '<header class="topbar">\n      <button id="appBackBtn" class="btn icon-btn app-back" type="button" aria-label="Back" title="Back" hidden>'
@@ -441,7 +446,7 @@ def build():
                  'placeholder="Search rhythms & learning points (e.g. aVL, Kosuge, verapamil)"', "search placeholder")
 
     # CSS
-    html = patch(html, "  </style>", (SRC / "v6.css").read_text(encoding="utf-8") + (SRC / "cases.css").read_text(encoding="utf-8") + (SRC / "shell.css").read_text(encoding="utf-8") + (SRC / "acls.css").read_text(encoding="utf-8") + "  </style>", "css")
+    html = patch(html, "  </style>", (SRC / "v6.css").read_text(encoding="utf-8") + (SRC / "cases.css").read_text(encoding="utf-8") + (SRC / "shell.css").read_text(encoding="utf-8") + (SRC / "acls.css").read_text(encoding="utf-8") + (SRC / "atlas.css").read_text(encoding="utf-8") + (SRC / "design.css").read_text(encoding="utf-8") + "  </style>", "css")
 
     # Content + learning app, injected before init
     titles = json.loads((SRC / "litfl_titles.json").read_text(encoding="utf-8"))
@@ -452,7 +457,7 @@ def build():
                  "learn_rhythms_5.js", "learn_foundations.js", "learn_extend.js"]:
         js.append((SRC / name).read_text(encoding="utf-8"))
     js.extend(real_ecg_data())
-    for name in ["learn_app.js", "cases_app.js", "notes_app.js", "review_app.js", "drill_app.js", "offline_app.js", "acls_app.js", "acls_cases.js", "acls_engine.js", "shell_app.js"]:
+    for name in ["learn_app.js", "cases_app.js", "notes_app.js", "review_app.js", "drill_app.js", "offline_app.js", "atlas_data.js", "atlas_app.js", "acls_app.js", "acls_cases.js", "acls_engine.js", "shell_app.js"]:
         js.append((SRC / name).read_text(encoding="utf-8"))
     html = patch(html, "    // Init + Restore saved preferences", "\n".join(js) + "\n    // Init + Restore saved preferences", "inject js")
     html = patch(html, "    selectRhythm('avnrt');\n    requestAnimationFrame(mainLoop);",
@@ -460,15 +465,15 @@ def build():
 
     # Phone app: manifest + icons (iOS and Android)
     html = patch(html, "  <title>ECG &amp; Arrhythmia Master Studio</title>",
-                 "  <title>ECG &amp; Arrhythmia Master Studio</title>\n"
+                 "  <title>ECG Atlas</title>\n"
                  "  <link rel=\"manifest\" href=\"manifest.webmanifest\" />\n"
                  "  <link rel=\"icon\" type=\"image/png\" sizes=\"32x32\" href=\"icons/favicon-32.png\" />\n"
                  "  <link rel=\"apple-touch-icon\" href=\"icons/apple-touch-icon.png\" />\n"
-                 "  <meta name=\"apple-mobile-web-app-title\" content=\"ECG Studio\" />\n"
+                 "  <meta name=\"apple-mobile-web-app-title\" content=\"ECG Atlas\" />\n"
                  "  <meta name=\"mobile-web-app-capable\" content=\"yes\" />", "pwa head")
     if "</script" in "\n".join(js).lower():
         sys.exit("[build] content contains a closing script tag")
-    # "Studio" is called "Simulator" in the interface (the app keeps its name, ECG Master Studio)
+    # "Studio" is called "Simulator" in the interface (the app is called ECG Atlas)
     for old, new in [("Open in Studio →", "Open in Simulator →"), ("Open in Studio &amp; See Heart Circuit", "Open in Simulator &amp; See Heart Circuit"),
                      ("click to open in Studio", "click to open in the Simulator"), ("Click a rhythm to open it in Studio.", "Click a rhythm to open it in the Simulator."),
                      ('<span class="tab-full">Studio</span><span class="tab-short">Studio</span>', '<span class="tab-full">Simulator</span><span class="tab-short">Simulator</span>'),

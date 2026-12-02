@@ -4,6 +4,7 @@
     // changing them: each tab owns one or more of those views; Practice and Library get sub-tabs.
     // =========================================================================
     const ICON = {
+      home: '<path d="M4 4.5h6.5a2 2 0 0 1 1.5.7 2 2 0 0 1 1.5-.7H20v15h-6.5a2 2 0 0 0-1.5.7 2 2 0 0 0-1.5-.7H4z"/><path d="M12 5.2v15"/><path d="M6.5 11h2l.8-2 1.2 4 .8-2h1.2"/>',
       today: '<path d="M4 6h16M4 6v13a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V6M8 3v5M16 3v5M8 13l3 3 5-6"/>',
       learn: '<path d="M3 6l9-3 9 3-9 3-9-3zM6 8v5c0 2 3 4 6 4s6-2 6-4V8M21 6v6"/>',
       practice: '<path d="M2 12h4l2-6 4 13 3-9 2 2h5"/>',
@@ -14,21 +15,21 @@
     };
     const svgIcon = (k) => `<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
     const NAV = [
-      { id: 'today', label: 'Today', modes: ['today', 'session'] },
-      { id: 'learn', label: 'Learn', modes: ['learn', 'review', 'cards'], subs: [['learn', 'Pathway'], ['review', 'Quick review'], ['cards', 'Flashcards']] },
-      { id: 'practice', label: 'Practice', modes: ['cases', 'quiz'], subs: [['cases', 'Real ECGs'], ['quiz', 'Simulated quiz']] },
+      { id: 'home', label: 'Home', modes: ['atlas'] },
+      { id: 'learn', label: 'Learn', modes: ['learn', 'cards', 'studio'], subs: [['learn', 'Course'], ['cards', 'Flashcards'], ['studio', 'Simulator']] },
+      { id: 'practice', label: 'Practice', modes: ['today', 'session', 'cases', 'quiz'], subs: [['today', 'Daily'], ['cases', 'Real ECGs'], ['quiz', 'Simulated quiz']] },
       { id: 'acls', label: 'ACLS', modes: ['acls'] },
-      { id: 'library', label: 'More', modes: ['notes', 'compare', 'tools', 'studio'], subs: [['notes', 'LITFL notes'], ['compare', 'Compare'], ['tools', 'Tools'], ['studio', 'Simulator']] }
+      { id: 'library', label: 'More', modes: ['notes', 'review', 'compare', 'tools'], subs: [['notes', 'Notes'], ['review', 'Review'], ['compare', 'Compare'], ['tools', 'Tools']] }
     ];
     const NAV_OF = {};
     NAV.forEach(n => n.modes.forEach(m => { NAV_OF[m] = n; }));
-    const lastSub = { learn: 'learn', practice: 'cases', library: 'notes' };
+    const lastSub = { learn: 'learn', practice: 'today', library: 'notes' };
 
     function renderNav() {
       const nav = document.getElementById('appNav');
       if (!nav) return;
       // a real ECG inside the daily session still belongs to Today (no Practice tab, no sub-tabs)
-      const cur = appMode === 'cases' && inSessionCase() ? NAV_OF.today : NAV_OF[appMode];
+      const cur = NAV_OF[appMode];
       nav.innerHTML = NAV.map(n => `<button class="app-nav-btn ${cur && cur.id === n.id ? 'active' : ''}" type="button" data-nav="${n.id}" aria-label="${n.label}" ${cur && cur.id === n.id ? 'aria-current="page"' : ''}>${svgIcon(n.id)}<span>${n.label}</span></button>`).join('');
       nav.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => goNav(b.dataset.nav));
       const sub = document.getElementById('subNav');
@@ -44,7 +45,8 @@
       const n = NAV.find(x => x.id === id);
       if (!n) return;
       if (id === 'practice' && appMode === 'cases') rxCurrent = null;
-      if (id === 'learn' && appMode === 'review') reviewCur = null;
+      if (id === 'library' && appMode === 'review') reviewCur = null;
+      if (id === 'home' && appMode === 'atlas') atlasView = { screen: 'home' };
       if (id === 'acls' && appMode === 'acls' && (!SIM || SIM.ended || aclsView.screen !== 'sim')) aclsView = { screen: 'hub' };
       switchMode(n.subs ? lastSub[id] : n.modes[0]);
       window.scrollTo(0, 0);
@@ -88,11 +90,13 @@
       if (m === 'cases' && inSessionCase()) return '#/session';
       if (m === 'cases' && rxCurrent) return '#/case/' + rxCurrent;
       if (m === 'studio' && typeof currentId !== 'undefined') return '#/studio/' + currentId;
-      if (m === 'review') return reviewCur ? '#/review/' + reviewCur : '#/learn/review';
+      if (m === 'review') return reviewCur ? '#/review/' + reviewCur : '#/library/review';
       if (m === 'learn') return '#/learn';
       if (m === 'cards') return '#/learn/cards';
       if (m === 'session') return '#/session';
       if (m === 'acls') return aclsRoute();
+      if (m === 'atlas') return atlasRoute();
+      if (m === 'today') return '#/today';
       return n && n.subs ? `#/${n.id}/${m}` : '#/' + m;
     }
 
@@ -176,8 +180,9 @@
         }
         else if (p[0] === 'read' && TOPIC_BY_ID[p[1]]) { openReader(p[1]); }
         else if (p[0] === 'acls') { aclsFromRoute(p); switchMode('acls'); }
+        else if (p[0] === 'atlas') { atlasFromRoute(p); switchMode('atlas'); }
         else if (p[0] === 'studio') { if (p[1] && DATA_BY_ID[p[1]]) selectRhythm(p[1]); switchMode('studio'); }
-        else if ((p[0] === 'practice' || p[0] === 'library') && NAV_OF[p[1]]) { if (p[1] === 'cases') rxCurrent = null; switchMode(p[1]); }
+        else if ((p[0] === 'practice' || p[0] === 'library') && NAV_OF[p[1]]) { if (p[1] === 'cases') rxCurrent = null; if (p[1] === 'review') reviewCur = null; switchMode(p[1]); }
         else if (['today', 'learn', 'settings'].includes(p[0])) { switchMode(p[0]); }
         else return false;
         return true;
@@ -210,7 +215,8 @@
       if (appMode === 'session') return () => switchMode('today');
       if (appMode === 'cards' && deck) return () => { deck = null; renderCards(); window.scrollTo(0, 0); };
       if (appMode === 'review' && reviewCur) return () => { reviewCur = null; renderReview(); window.scrollTo(0, 0); };
-      if (appMode === 'settings') return () => switchMode('today');
+      if (appMode === 'settings') return () => switchMode('atlas');
+      if (appMode === 'atlas' && atlasView.screen === 'item') return () => { atlasView = { screen: 'home' }; renderAtlas(); setRoute('#/atlas', true); window.scrollTo(0, 0); };
       return null;
     }
     function updateBack() {
@@ -251,6 +257,7 @@
       if (mode === 'session' && !sess && !document.getElementById('sessionRoot').innerHTML) { setTimeout(() => switchMode('today'), 0); }
       if (mode === 'settings') renderSettings();
       if (mode === 'acls') renderAcls(); else stopSimLoop();
+      if (mode === 'atlas') renderAtlas();
       renderNav();
       setRoute(modeRoute(mode));
       updateBack();
@@ -320,7 +327,7 @@
       off.innerHTML = offlineBarHtml(); bindOfflineBar(off);
       const msg = (t) => { document.getElementById('setMsg').textContent = t; };
       document.getElementById('setExport').onclick = () => {
-        const data = { app: 'ECG Master Studio', exported: new Date().toISOString(), store: {} };
+        const data = { app: 'ECG Atlas', exported: new Date().toISOString(), store: {} };
         STORE_KEYS().forEach(k => { data.store[k] = localStorage.getItem(k); });
         const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
         const a = document.createElement('a');
@@ -362,10 +369,9 @@
       const first = !started && !attempted;
       const card = (t, body, btn, act, cls) => `<div class="panel today-card ${cls || ''}"><h3>${t}</h3><div class="muted">${body}</div>${btn ? `<button class="btn ${cls === 'prim' ? 'btn-primary' : ''}" type="button" data-today="${act}">${btn}</button>` : ''}</div>`;
       host.innerHTML = `
-        <div class="today-head"><h2>${first ? 'Welcome' : 'Today'}</h2><p class="muted">${first ? 'Start with the Foundations — paper, leads, axis and a systematic read — then move into rhythms and real ECGs.' : `${started} / ${TOPICS.length} topics started · ${attempted} / ${RCASES.length} real ECGs attempted`}</p></div>
+        <div class="today-head"><h2>Daily practice</h2><p class="muted">${first ? 'A 15-minute mix of flashcards and real ECGs, weighted to your weak spots. Start here every day.' : `${attempted} / ${RCASES.length} real ECGs read · ${started} / ${TOPICS.length} topics started`}</p></div>
         <div class="panel today-card prim sess-cta"><h3>Daily session</h3><div class="muted">~15 minutes: ${Math.min(8, cardsDue().length) || 'new'} flashcard${cardsDue().length === 1 ? '' : 's'} due + real ECGs to read, mixed and weighted to your weak spots.</div><button class="btn btn-primary" type="button" data-today="session">${sess ? 'Resume session (' + (sess.i + 1) + ' / ' + sess.items.length + ') →' : 'Start daily session →'}</button></div>
         <div class="today-grid">
-          ${card(first ? 'Start learning' : 'Continue learning', `Next on your pathway: <strong>${esc(cont.name)}</strong>`, 'Open lesson →', 'continue', 'prim')}
           ${casesDue.length || quizDue || recallDue.length ? `<div class="panel today-card"><h3>Due for review</h3><div class="muted">Spaced repetition brings these back before you forget them.</div><div class="set-row">
             ${casesDue.length ? `<button class="btn btn-primary" type="button" data-today="casesdue">${casesDue.length} real ECG${casesDue.length > 1 ? 's' : ''}</button>` : ''}
             ${quizDue ? `<button class="btn btn-primary" type="button" data-today="quiz">${quizDue} rhythm${quizDue > 1 ? 's' : ''}</button>` : ''}</div>
@@ -417,11 +423,13 @@
         const r = globalSearch(input.value);
         if (!r) { out.innerHTML = ''; return; }
         const sec = (t, items) => items ? `<div class="gs-sec"><div class="rx-label">${t}</div>${items}</div>` : '';
-        out.innerHTML = (sec('Topics', r.topics.map(t => `<button class="gs-item" type="button" data-gtopic="${t.id}"><span>${esc(t.name)}</span><span class="muted">${t.kind === 'sim' ? 'Live ECG lesson' : 'Reading lesson'}</span></button>`).join('')) +
+        const atl = typeof atlasMatches === 'function' ? atlasMatches(input.value).slice(0, 6) : [];
+        out.innerHTML = (sec('Atlas', atl.map(a => `<button class="gs-item" type="button" data-gatlas="${a.id}"><span>${esc(a.n)}</span><span class="muted">Criteria</span></button>`).join('')) + sec('Topics', r.topics.map(t => `<button class="gs-item" type="button" data-gtopic="${t.id}"><span>${esc(t.name)}</span><span class="muted">${t.kind === 'sim' ? 'Live ECG lesson' : 'Reading lesson'}</span></button>`).join('')) +
           sec('LITFL notes', r.notes.map(([s, n]) => `<button class="gs-item" type="button" data-gnotes="${s}"><span>${esc(n.title)}</span><span class="muted">Notes</span></button>`).join('')) +
           sec('Cases', r.cases.map(c => `<button class="gs-item" type="button" data-gcase="${c.id}"><span>${esc(c.title)}</span><span class="muted">${esc(c.vignette.slice(0, 60))}</span></button>`).join(''))) ||
           '<p class="muted">Nothing found.</p>';
         out.querySelectorAll('[data-gtopic]').forEach(b => b.onclick = () => openTopic(b.dataset.gtopic));
+        out.querySelectorAll('[data-gatlas]').forEach(b => b.onclick = () => { const m = document.getElementById('lessonModal'); if (m) m.classList.remove('open'); openAtlas(b.dataset.gatlas); });
         out.querySelectorAll('[data-gnotes]').forEach(b => b.onclick = () => openNotes(b.dataset.gnotes));
         out.querySelectorAll('[data-gcase]').forEach(b => b.onclick = () => openCase(b.dataset.gcase));
       };
@@ -505,6 +513,15 @@
       el.textContent = [t('quizMode'), t('quizOrder'), t('quizFilter')].join(' · ');
     }
 
+    // Simulator: the everyday controls stay visible; the rest go behind "More controls" on phones
+    function compactStudio() {
+      const play = document.getElementById('playPauseBtn'); if (!play || play.parentElement.querySelector('.ctl-more')) return;
+      const box = play.parentElement;
+      ['sidebarToggleBtn', 'annToggleBtn', 'audioBtn', 'gainBtn'].forEach(id => { const b = document.getElementById(id); if (b) b.classList.add('ctl-extra'); });
+      const t = document.createElement('button'); t.type = 'button'; t.className = 'btn ctl-more'; t.textContent = 'More controls ▾';
+      t.onclick = () => { box.classList.toggle('show-extra'); t.textContent = box.classList.contains('show-extra') ? 'Fewer controls ▴' : 'More controls ▾'; };
+      box.appendChild(t);
+    }
     // Compare: one row of shortcuts to the four sections of this long page
     function compareJumps() {
       const v = document.getElementById('view-compare');
@@ -530,14 +547,14 @@
     // =========================================================================
     const WELCOME_KEY = 'ecgStudio.welcome.v1';
     const WELCOME = [
-      { h: 'Welcome to ECG Master Studio', b: `<p>Learn to read ECGs the way you will use them on the ward: short lessons, live simulated strips you can pause and measure, and hundreds of real ECGs to practise on.</p>
+      { h: 'Welcome to ECG Atlas', b: `<p>Look up any ECG pattern in seconds, learn to read ECGs properly, practise on hundreds of real ECGs, and run cardiac-arrest simulations.</p>
           <p class="muted">Made for doctors in training. It works offline once installed. It is a learning tool, not for clinical decisions.</p>` },
       { h: 'Five tabs at the bottom', b: `<ul class="wl-tabs">
-          <li>${svgIcon('today')}<div><strong>Today</strong> — your 15-minute daily session and anything due for review.</div></li>
-          <li>${svgIcon('learn')}<div><strong>Learn</strong> — the pathway from the basics (paper, leads, axis) to expert patterns, one lesson at a time.</div></li>
-          <li>${svgIcon('practice')}<div><strong>Practice</strong> — real ECGs to read and get marked on, plus a quiz on simulated strips.</div></li>
+          <li>${svgIcon('home')}<div><strong>Home</strong> — the ECG Atlas: criteria, look-alikes and a real example for 52 common patterns (LBBB, STEMI equivalents, LVH…).</div></li>
+          <li>${svgIcon('learn')}<div><strong>Learn</strong> — the course from the basics to expert patterns, flashcards, and the live rhythm simulator.</div></li>
+          <li>${svgIcon('practice')}<div><strong>Practice</strong> — your 15-minute daily session, real ECGs to read and get marked on, and the simulated-strip quiz.</div></li>
           <li>${svgIcon('acls')}<div><strong>ACLS</strong> — run a code: random cases with a live monitor, shocks, drugs and real endings, plus the 2025 algorithms and drills.</div></li>
-          <li>${svgIcon('library')}<div><strong>More</strong> — the full LITFL notes, comparisons, bedside tools (QTc…) and the rhythm simulator.</div></li></ul>` },
+          <li>${svgIcon('library')}<div><strong>More</strong> — the full LITFL notes, quick review, side-by-side comparisons and bedside tools (QTc…).</div></li></ul>` },
       { h: 'Good to know', b: `<ul class="wl-tips">
           <li><strong>‹ Back</strong> (top left) or swiping back always takes you one step back.</li>
           <li><strong>Search</strong> (top right) finds any topic, note or case.</li>
@@ -598,18 +615,33 @@
     v6Init = function () {
       applyThemePref();
       document.getElementById('settingsBtn').onclick = () => switchMode('settings');
-      document.getElementById('searchBtn').onclick = () => openSearch();
+      document.getElementById('searchBtn').onclick = () => {
+        if (appMode === 'atlas' && atlasView.screen === 'home') { const i = document.getElementById('atlasSearch'); if (i) { window.scrollTo(0, 0); i.focus(); return; } }
+        openSearch();
+      };
       const hadRoute = /^#\//.test(INITIAL_HASH);
       const keepI = hs().i || 0;   // a reload keeps its place in history
       if (hadRoute) replaceEntry(INITIAL_HASH, { i: keepI });
       routeLock++; try { _v9Init(); } finally { routeLock--; }
-      if (!(hadRoute && applyRoute())) { routeLock++; switchMode('today'); routeLock--; replaceEntry('#/today', { i: keepI }); }
+      if (!(hadRoute && applyRoute())) { routeLock++; switchMode('atlas'); routeLock--; replaceEntry('#/atlas', { i: keepI }); }
       // a notes / lesson address opened directly: its sheet is this history step
       if (modalOpen()) replaceEntry(location.hash, { i: keepI, ov: 'lessonModal', ovDepth: 1 });
       OV_ORDER.forEach(id => { ovWas[id] = ovOpen(id); });
       document.getElementById('appBackBtn').onclick = goBack;
       updateBack();
-      syncTopbarH(); compactQuiz(); compareJumps(); updateFab();
+      syncTopbarH(); compactQuiz(); compactStudio(); updateFab();
+      // the app opens from the phone's cache; when a newer version has been downloaded, offer a reload
+      if ('serviceWorker' in navigator) {
+        const hadController = !!navigator.serviceWorker.controller;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (!hadController || document.getElementById('updToast')) return;
+          const t = document.createElement('div'); t.id = 'updToast'; t.className = 'upd-toast';
+          t.innerHTML = '<span>A new version of ECG Atlas is ready.</span><span class="set-row" style="margin:0;flex-wrap:nowrap"><button class="btn" type="button" data-later="1">Later</button><button class="btn btn-primary" type="button" data-reload="1">Reload</button></span>';
+          t.querySelector('[data-reload]').onclick = () => location.reload();
+          t.querySelector('[data-later]').onclick = () => t.remove();
+          document.body.appendChild(t);
+        });
+      }
       let welcomed = true; try { welcomed = !!localStorage.getItem(WELCOME_KEY); } catch (e) {}
       if (!welcomed) setTimeout(showWelcome, 300);
       shellReady = true;

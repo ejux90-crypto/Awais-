@@ -1,0 +1,110 @@
+
+    /* =========================================================================
+       v19 DESIGN LAYER — one look across every screen (loaded last, so it wins)
+       type scale 12 · 13.5 · 15 · 17 · 20 · 24 | radius 12 (controls) · 16 (cards) · pill
+       buttons: primary (filled) · secondary (quiet) · danger | one card style | gentle motion
+       ========================================================================= */
+    :root { --r-ctl: 12px; --r-card: 16px; --fs-xs: 12px; --fs-sm: 13.5px; --fs-md: 15px; --fs-lg: 17px; --fs-xl: 20px; --fs-2xl: 24px;
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, .18); --press: scale(.97); }
+    html[data-theme="paper"] { --shadow-card: 0 1px 2px rgba(15, 23, 42, .06), 0 1px 1px rgba(15, 23, 42, .04); }
+    body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+
+    /* ---------- buttons: three levels ---------- */
+    .btn { border-radius: var(--r-ctl); font-size: 14.5px; font-weight: 600; padding: 8px 14px; background: var(--bg-card); border: 1px solid var(--border); color: var(--text);
+      transition: transform .08s ease, background-color .15s ease, border-color .15s ease, color .15s ease; justify-content: center; line-height: 1.25; }
+    .btn:hover { background: var(--bg-card); border-color: color-mix(in srgb, var(--primary) 55%, var(--border)); }
+    .btn:active { transform: var(--press); }
+    .btn-primary, .btn.active { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
+    .btn-primary:hover, .btn.active:hover { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); filter: brightness(1.07); }
+    .btn-warn { background: color-mix(in srgb, var(--warn) 12%, var(--bg-card)); border-color: color-mix(in srgb, var(--warn) 45%, var(--border)); color: var(--text); }
+    .btn-warn:hover { background: color-mix(in srgb, var(--warn) 18%, var(--bg-card)); color: var(--text); }
+    .btn-danger { background: transparent; border-color: color-mix(in srgb, var(--danger) 55%, var(--border)); color: var(--danger); }
+    .btn-danger:hover { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
+    .btn:disabled { opacity: .45; transform: none; }
+    /* ordinary actions that used to be orange */
+    #quizExamBtn, #quizMissedBtn, #rxDue, #learnDue { background: var(--bg-card); border-color: var(--border); color: var(--text); }
+
+    /* ---------- chips, sub-tabs, segmented choices ---------- */
+    .cat-chip, .sub-btn, .sr-tab, .lesson-tab { border-radius: 999px; font-size: var(--fs-sm); font-weight: 600; transition: background-color .15s, border-color .15s, color .15s, transform .08s; }
+    .cat-chip:active, .sub-btn:active, .sr-tab:active { transform: var(--press); }
+    .sub-btn { background: transparent; border-color: transparent; color: var(--text-muted); padding: 7px 14px; }
+    .sub-btn.active { background: color-mix(in srgb, var(--primary) 16%, transparent); border-color: transparent; color: var(--primary); }
+    .subnav { gap: 4px; }
+
+    /* ---------- one card style ---------- */
+    .panel { border-radius: var(--r-card); border: 1px solid var(--border); background: var(--bg-elev); box-shadow: var(--shadow-card); }
+    .atlas-row, .acls-case, .topic-card, .gs-item, .nt-item, .rx-card, .fc-deck, .acls-card, .atlas-go, .wk-row, .acls-scn-card {
+      border-radius: 14px; background: var(--bg-card); border: 1px solid var(--border); box-shadow: var(--shadow-card); transition: transform .08s ease, border-color .15s ease; }
+    .atlas-row:active, .acls-case:active, .topic-card:active, .gs-item:active, .nt-item:active, .rx-card:active, .fc-deck:active, .acls-card:active, .atlas-go:active { transform: scale(.985); }
+    .topic-card, .gs-item, .nt-item { padding: 11px 13px; font-size: var(--fs-md); }
+    .acls-group, .atlas-sec, .rx-filterbox, .quiz-settings, .today-more { border-radius: var(--r-card); }
+
+    /* ---------- type scale ---------- */
+    .learn-hero h2, .today-head h2, .set-card h2, .acls-test h2, .acls-debrief h2, .rx-viewer h2, .algo-head h2, .atlas-hero h1, .wl-title { font-size: var(--fs-2xl) !important; font-weight: 800; letter-spacing: -0.015em; line-height: 1.2; }
+    .atlas-title { font-size: 26px; font-weight: 800; letter-spacing: -0.015em; }
+    .today-card h3, .set-card h3, .panel h3, .level-head h3, .acls-scn-card strong, .fc-deck strong { font-size: var(--fs-lg); font-weight: 700; }
+    .atlas-h, .acls-h, .rx-label, .atlas-item h2, .mr-k { font-size: var(--fs-xs) !important; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+    .muted { font-size: var(--fs-sm); }
+    .pill, .tag { font-family: inherit !important; font-weight: 600; border-radius: 999px; }
+    .lesson-title { font-size: var(--fs-xl); font-weight: 800; }
+
+    /* ---------- top bar: full width, quiet, blurred ---------- */
+    @media (max-width: 720px) {
+      .topbar { border-radius: 0 !important; border-width: 0 0 1px 0 !important; margin: -8px -8px 0 !important; padding-left: 14px !important; padding-right: 10px !important;
+        background: color-mix(in srgb, var(--bg) 94%, transparent) !important; }   /* no blur here: the tab bar lives inside the top bar and a filter would re-anchor it */
+      .subnav { background: color-mix(in srgb, var(--bg) 92%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+      .brand-title { font-size: 18px !important; font-weight: 800; letter-spacing: -0.01em; }
+      .brand-icon { width: 30px !important; height: 30px !important; }
+    }
+    .topbar .icon-btn, .topbar .app-back { background: transparent !important; border-color: transparent !important; color: var(--text) !important; box-shadow: none; }
+    .topbar .icon-btn:hover { background: color-mix(in srgb, var(--text) 8%, transparent) !important; }
+    .topbar .icon-btn.active { color: var(--primary) !important; background: color-mix(in srgb, var(--primary) 14%, transparent) !important; }
+
+    /* ---------- bottom bar ---------- */
+    @media (max-width: 720px) {
+      .app-nav { background: color-mix(in srgb, var(--bg-elev) 88%, transparent) !important; -webkit-backdrop-filter: saturate(160%) blur(16px); backdrop-filter: saturate(160%) blur(16px); box-shadow: 0 -1px 0 var(--border) !important; border-top: 0 !important; }
+      .app-nav-btn { border-radius: 14px; transition: color .15s, background-color .15s, transform .08s; }
+      .app-nav-btn:active { transform: scale(.94); }
+      .app-nav-btn.active { border-color: transparent !important; }
+    }
+
+    /* ---------- motion ---------- */
+    @keyframes viewIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    @keyframes sheetUp { from { opacity: .6; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .view-section.active, .atlas-item, .rx-viewer, .sim-wrap, .fc-card, .acls-debrief, .acls-algo, .acls-drill { animation: viewIn .2s ease-out; }
+    #lessonModal.open .modal-card, #welcomeModal.open .modal-card { animation: sheetUp .24s cubic-bezier(.2, .8, .2, 1); }
+    .modal-backdrop.open { animation: fadeIn .16s ease-out; }
+    details[open] > :not(summary) { animation: fadeIn .18s ease-out; }
+    .sim-decision:not([hidden]) { animation: viewIn .2s ease-out; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    }
+
+    /* ---------- focus ring for keyboards only ---------- */
+    :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    button:focus:not(:focus-visible) { outline: none; }
+
+    /* ---------- v19 screen polish ---------- */
+    .course-hero { display: grid; gap: 10px; }
+    .course-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+    .course-top h2 { margin: 0; font-size: var(--fs-2xl); font-weight: 800; letter-spacing: -0.015em; }
+    .course-continue { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; min-height: 64px; padding: 10px 16px; font-size: var(--fs-lg); white-space: normal; }
+    .course-continue .muted-on { font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; opacity: .8; }
+    .course-links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .course-links .btn { font-size: 13px; padding: 8px 6px; white-space: normal; min-height: 44px; }
+    .learn-legend-box { margin: 8px 2px 4px; }
+    .learn-legend-box > summary { cursor: pointer; color: var(--text-muted); font-size: var(--fs-sm); padding: 6px 0; }
+    .learn-legend-box .learn-legend { margin-top: 6px; }
+    .ctl-more { display: none; }
+    @media (max-width: 720px) {
+      .ctl-more { display: inline-flex; }
+      .ctl-extra { display: none !important; }
+      .show-extra .ctl-extra { display: inline-flex !important; }
+      .show-extra #sidebarToggleBtn { display: none !important; }
+    }
+    .upd-toast { position: fixed; left: 12px; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 950; display: flex; gap: 10px; align-items: center; justify-content: space-between;
+      padding: 10px 12px; border-radius: 14px; background: var(--bg-elev); border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(0, 0, 0, .3); font-size: var(--fs-sm); animation: viewIn .25s ease-out; }
+    @media (min-width: 721px) { .upd-toast { left: auto; right: 20px; bottom: 20px; max-width: 420px; } }
+    #view-quiz .rhythm-title-row h2, #view-compare .panel > h2:first-child, #view-compare h2 { font-size: var(--fs-2xl) !important; font-weight: 800; letter-spacing: -0.015em; }
+    #view-studio .rhythm-title, #view-studio h1 { font-size: var(--fs-xl) !important; font-weight: 800; letter-spacing: -0.01em; }
