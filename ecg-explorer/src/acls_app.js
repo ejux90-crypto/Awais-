@@ -7,7 +7,7 @@
     const ACLS_KEY = 'ecgStudio.acls.v1';
     const aclsStore = (() => { try { return JSON.parse(localStorage.getItem(ACLS_KEY) || '{}'); } catch (e) { return {}; } })();
     const aclsSave = () => { try { localStorage.setItem(ACLS_KEY, JSON.stringify(aclsStore)); } catch (e) {} };
-    let aclsView = { screen: 'hub' };   // {screen:'hub'|'algo'|'drill'|'sim'|'debrief', ...}
+    let aclsView = { screen: 'hub' };   // {screen:'hub'|'algo'|'drill'|'sim'|'outcome'}
 
     // ---------------------------------------------------------------- algorithms
     // node: {t: title, b: [lines], why, dose: [lines], q: question, yes, no, next, jump: [[label, algo, node]], tag: '2025'}
@@ -150,492 +150,66 @@
       g.stroke();
     }
 
-    // ---------------------------------------------------------------- megacode scenarios
-    // rhythm (logical): vf, pvt, asys, pea, rosc, brady, svt, vt, af, tdp, sinus
-    const SCENARIOS = [
-      { id: 'vf_ward', lvl: 1, title: 'Witnessed VF on the cardiac ward', tags: ['Arrest', 'Shockable', 'After ROSC'],
-        story: '58-year-old man, 2 hours after admission with chest pain, suddenly collapses mid-sentence. You arrive with the crash trolley. He is unresponsive, not breathing normally, no pulse.',
-        start: { rhythm: 'vf', arrest: true }, kg: 80, roscDisplay: 'stemi',
-        convert: { shocks: 4, need: ['epi', 'anti'] }, cause: 'coronary',
-        post: { stemi: true, comatose: true },
-        learn: ['Shock → CPR 2 min → shock → epinephrine → shock → amiodarone', 'Minimise pauses, especially before each shock', 'After ROSC: oxygen 90–98%, MAP ≥ 65, 12-lead → cath lab, temperature control'] },
-      { id: 'pea_bleed', lvl: 2, title: 'PEA after a massive GI bleed', tags: ['Arrest', 'Non-shockable', 'Reversible cause'],
-        story: '72-year-old woman with cirrhosis vomiting large amounts of blood. She becomes unresponsive. The monitor shows a narrow-complex rhythm at 120 but you can’t feel a pulse.',
-        start: { rhythm: 'pea', arrest: true }, kg: 60, peaDisplay: 'sinus_tach', roscDisplay: 'sinus_tach',
-        convert: { checks: 2, need: ['epi', 'fix'] }, cause: 'hypovolaemia', fix: 'blood',
-        pocus: 'Collapsed IVC, small hyperdynamic-looking ventricle, no pericardial effusion.',
-        post: { comatose: false },
-        learn: ['PEA: give epinephrine as soon as possible', 'The cause is the treatment: blood / fluids for hypovolaemia', 'Use the H’s and T’s; ultrasound only without interrupting CPR'] },
-      { id: 'hyperk', lvl: 2, title: 'Dialysis patient found in arrest', tags: ['Arrest', 'Non-shockable', 'Hyperkalaemia'],
-        story: '64-year-old man who missed two dialysis sessions is found unresponsive in the waiting area. The monitor shows a slow, very wide, bizarre rhythm; no pulse.',
-        start: { rhythm: 'pea', arrest: true }, kg: 75, peaDisplay: 'hyperk', roscDisplay: 'hyperk',
-        convert: { checks: 2, need: ['epi'] }, cause: 'hyperkalaemia', labs: { 'K⁺': '7.9 mmol/L', pH: '7.12' },
-        post: { comatose: false, dialysis: true },
-        learn: ['High-quality CPR and early epinephrine come first', 'Calcium, bicarbonate, insulin + glucose: unproven benefit in arrest (2025) but may be considered', 'Plan urgent dialysis after ROSC'] },
-      { id: 'chb', lvl: 2, title: 'Complete heart block that gets worse', tags: ['Bradycardia', 'Pacing', 'Can become arrest'],
-        story: '79-year-old woman, dizzy and confused. HR 32, BP 74/40, cold peripheries.',
-        start: { rhythm: 'brady', arrest: false, hr: 32, sbp: 74, dbp: 40 }, kg: 65, bradyDisplay: 'avb3', atropineWorks: false,
-        captureMA: 70, deteriorateAt: 240, cause: 'conduction', peaDisplay: 'avb3', roscDisplay: 'avb3', convert: { checks: 2, need: ['epi'] },
-        learn: ['Unstable bradycardia: atropine 1 mg (max 3 mg)', 'Complete block with a wide escape rarely responds — pace or start an infusion early', 'Confirm electrical AND mechanical capture'] },
-      { id: 'svt', lvl: 1, title: 'Palpitations: regular narrow tachycardia', tags: ['Tachycardia', 'Stable'],
-        story: '32-year-old woman with sudden palpitations for 40 minutes. HR 186, BP 118/76, alert, no chest pain.',
-        start: { rhythm: 'svt', arrest: false, hr: 186, sbp: 118, dbp: 76 }, kg: 60, adenosineNeeds: 12, cause: 'avnrt',
-        learn: ['Stable + narrow + regular: vagal manoeuvre, then adenosine 6 mg rapid push + flush, then 12 mg', 'Record a rhythm strip while giving adenosine', 'Unstable at any point → synchronised cardioversion'] },
-      { id: 'vt_pulse', lvl: 3, title: 'Wide-complex tachycardia that crashes', tags: ['Tachycardia', 'Wide', 'Becomes arrest'],
-        story: '66-year-old man with an old anterior infarct. Palpitations and mild breathlessness. HR 172, BP 104/68, alert.',
-        start: { rhythm: 'vt', arrest: false, hr: 172, sbp: 104, dbp: 68 }, kg: 82, unstableAt: 300, pulselessAt: 480, cause: 'scar_vt', roscDisplay: 'nsr',
-        convert: { shocks: 2, need: [] },
-        learn: ['Stable wide-complex tachycardia: amiodarone 150 mg over 10 min (or procainamide); never verapamil/diltiazem', 'If it becomes unstable: synchronised cardioversion', 'If the pulse is lost: switch to the cardiac arrest algorithm — defibrillate'] },
-      { id: 'af_unstable', lvl: 1, title: 'Fast AF with shock', tags: ['Tachycardia', 'Unstable', 'Cardioversion'],
-        story: '70-year-old man, septic-looking? No — the AF started 3 hours ago with chest pain. HR 168, BP 74/44, clammy, confused.',
-        start: { rhythm: 'af', arrest: false, hr: 168, sbp: 74, dbp: 44 }, kg: 78, needJ: 200, cause: 'af',
-        learn: ['Unstable tachyarrhythmia: synchronised cardioversion, sedate if feasible', '2025: AF first shock at least 200 J', 'Sync must be on — and re-selected for each shock on many devices'] },
-      { id: 'tdp', lvl: 2, title: 'Torsades on a QT-prolonging drug', tags: ['Polymorphic VT', 'Shock', 'Magnesium'],
-        story: '45-year-old woman on methadone and ondansetron, QTc 590 ms this morning. She becomes grey and drowsy; the monitor shows this.',
-        start: { rhythm: 'tdp', arrest: false, hr: 230, sbp: 64, dbp: 30 }, kg: 70, recurs: true, cause: 'long_qt', roscDisplay: 'nsr',
-        learn: ['Polymorphic VT: immediate UNsynchronised shock', 'Recurrent torsades with long QT: magnesium may be considered', 'Stop QT-prolonging drugs; check K⁺ and Mg²⁺'] },
-      { id: 'preg', lvl: 3, title: 'Arrest at 34 weeks on magnesium', tags: ['Pregnancy', 'Non-shockable', 'Delivery'],
-        story: '29-year-old at 34 weeks with pre-eclampsia on an IV magnesium infusion stops breathing and has no pulse in the labour ward. Fundus well above the umbilicus.',
-        start: { rhythm: 'pea', arrest: true }, kg: 85, peaDisplay: 'sinus_brady', roscDisplay: 'sinus_tach', pregnant: true,
-        convert: { checks: 2, need: ['epi', 'calcium', 'lud'] }, cause: 'magnesium',
-        learn: ['Continuous left lateral uterine displacement', 'IV above the diaphragm; stop magnesium and give calcium', 'Resuscitative delivery at the bedside, aiming for 5 minutes if no ROSC'] }
-    ];
-
-    // ---------------------------------------------------------------- simulator engine
-    let SIM = null, simTimer = 0, simRaf = 0;
-    const fmt = (s) => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-    const SHOCKABLE = { vf: 1, pvt: 1, tdp: 1 };
-    function simDisplayRhythm(S) {
-      const c = S.scn;
-      switch (S.rhythm) {
-        case 'vf': return 'vf';
-        case 'pvt': case 'vt': return 'vt';
-        case 'tdp': return 'torsades';
-        case 'asys': return 'asys';
-        case 'pea': return c.peaDisplay || 'junctional';
-        case 'brady': return S.tcp.on && S.tcp.mA >= (c.captureMA || 70) ? 'paced' : (c.bradyDisplay || 'avb3');
-        case 'svt': return 'avnrt';
-        case 'af': return 'afib';
-        case 'rosc': return c.roscDisplay || 'sinus_tach';
-        default: return 'nsr';
-      }
-    }
-    function newSim(scn, mode) {
-      const st = scn.start;
-      SIM = {
-        scn, mode, t: 0, running: true, ended: false, rhythm: st.rhythm, pulse: !st.arrest, arrest: !!st.arrest, arrestAt: st.arrest ? 0 : null, arrestRhythm: st.arrest ? st.rhythm : null,
-        cpr: false, cprTime: 0, noFlow: 0, lastCprStop: 0, cprStartedAt: null, cycleStart: null, firstCprAt: null, longestPause: 0, pauseStart: st.arrest ? 0 : null,
-        pads: false, energy: 200, sync: false, charged: false, shocks: 0, firstShockAt: null, shockTimes: [], preShock: [], postShockGap: [], awaitingCpr: null,
-        access: null, accessPending: null, airway: 'bvm', capno: false, drugs: [], epiTimes: [], antiDoses: 0, atropine: 0, infusion: null, sedated: false,
-        tcp: { on: false, rate: 70, mA: 0 }, checks: [], log: [], errors: [], good: [], fixed: false, lud: false, magStopped: false, calcium: false,
-        delivered: false, roscAt: null, post: {}, hr: st.hr || 0, sbp: st.sbp || 0, dbp: st.dbp || 0, adenosine: 0, vagal: false, mag: 0, toast: '', lastDisplay: null, buf: [], bufIdx: 0, sampleClock: 0
-      };
-      simLog(scn.story, 'story');
-      if (st.arrest) simLog('Arrest confirmed. The clock is running.', 'warn');
-    }
-    function simLog(msg, kind) { if (!SIM) return; SIM.log.push({ t: SIM.t, msg, kind: kind || 'info' }); }
-    function simErr(msg, pts) { SIM.errors.push({ t: SIM.t, msg, pts: pts || 10 }); simLog('⚠ ' + msg, 'err'); }
-    function simGood(msg) { SIM.good.push({ t: SIM.t, msg }); }
-    const has = (name) => SIM.drugs.some(d => d.name === name);
-
-    function startArrest(newRhythm) {
-      const S = SIM;
-      S.arrest = true; S.pulse = false; S.rhythm = newRhythm; S.arrestAt = S.t; S.arrestRhythm = newRhythm; S.cycleStart = null; S.charged = false; S.sync = false; S.tcp.on = false; S.pauseStart = S.t; S.cpr = false;
-      simLog('The patient is unresponsive with no pulse — cardiac arrest. Switch to the cardiac arrest algorithm.', 'warn');
-    }
-    function achieveRosc(why) {
-      const S = SIM;
-      if (!S.arrest) return;
-      S.rhythm = 'rosc'; S.pulse = true; S.roscAt = S.t; S.arrest = false;
-      S.hr = 108; S.sbp = 82; S.dbp = 50;
-      simLog(why || 'Organised rhythm on the monitor.', 'info');
-    }
-    function simVitals() {
-      const S = SIM, c = S.scn;
-      if (S.arrest) {
-        S.hr = 0; S.sbp = 0; S.dbp = 0;
-        S.spo2 = null;
-        S.etco2 = S.cpr ? (S.cprTime > 20 ? 14 + Math.round(3 * Math.sin(S.t / 9)) : 8) : 3;
-        if (S.cpr && S.rhythm === 'rosc') S.etco2 = 40;
-        return;
-      }
-      if (S.rhythm === 'rosc') {
-        if (S.post.pressor) { S.sbp = 112; S.dbp = 64; }
-        S.hr = c.post && c.post.stemi ? 104 : 96;
-        S.spo2 = S.post.o2Titrated ? 95 : 100;
-        S.etco2 = S.post.vent ? 40 : 52;
-      } else if (S.rhythm === 'brady') {
-        const capt = S.tcp.on && S.tcp.mA >= (c.captureMA || 70);
-        S.hr = capt ? S.tcp.rate : S.infusion ? 48 : 32;
-        S.sbp = capt ? 108 : S.infusion ? 88 : 74; S.dbp = capt ? 66 : S.infusion ? 52 : 40;
-        S.spo2 = 94; S.etco2 = 34;
-      } else if (S.rhythm === 'sinus') { S.hr = 88; S.sbp = 124; S.dbp = 76; S.spo2 = 97; S.etco2 = 36; }
-      else { S.spo2 = S.sbp < 80 ? 90 : 96; S.etco2 = 33; }
-    }
-    // one simulated second
-    function simStep(dt) {
-      const S = SIM, c = S.scn;
-      S.t += dt;
-      if (S.arrest) {
-        if (S.cpr) { S.cprTime += dt; } else { S.noFlow += dt; }
-        if (!S.cpr && S.pauseStart !== null) S.longestPause = Math.max(S.longestPause, S.t - S.pauseStart);
-        if (S.awaitingCpr !== null && S.t - S.awaitingCpr > 10 && !S.cpr) { simErr('More than 10 s without compressions after the shock — resume CPR immediately after every shock', 6); S.awaitingCpr = null; }
-      }
-      if (S.accessPending && S.t >= S.accessPending.at) {
-        if (S.accessPending.fail) { simLog('IV attempt failed — veins collapsed. Consider IO.', 'warn'); S.accessPending = null; }
-        else { S.access = S.accessPending.type; simLog((S.access === 'iv' ? 'IV' : 'IO') + ' access is in.', 'info'); S.accessPending = null; }
-      }
-      // scenario evolution
-      if (!S.arrest && c.deteriorateAt && S.rhythm === 'brady' && S.t > c.deteriorateAt && !(S.tcp.on && S.tcp.mA >= c.captureMA) && !S.infusion) startArrest('pea');
-      if (c.id === 'vt_pulse' && !S.arrest && S.rhythm === 'vt' && S.convertAt && S.t >= S.convertAt) { S.rhythm = 'sinus'; S.convertAt = null; simLog('The infusion works: sinus rhythm 86, BP 122/74.'); simGood('Stable VT converted with an antiarrhythmic'); endSoon(); }
-      if (c.id === 'vt_pulse' && !S.arrest && S.rhythm === 'vt') {
-        if (S.t > c.unstableAt && !S.flagUnstable && !S.convertAt) { S.flagUnstable = true; S.sbp = 78; S.dbp = 46; simLog('He is now grey, BP 78/46, and says the chest pain is crushing.', 'warn'); }
-        else if (!S.flagUnstable) { S.sbp = 104; S.dbp = 68; }
-        if (S.t > c.pulselessAt && S.flagUnstable) startArrest('pvt');
-      }
-      if (S.rhythm === 'svt') { S.hr = 186; S.sbp = 118; S.dbp = 76; }
-      if (S.rhythm === 'af') { S.hr = 168; S.sbp = 74; S.dbp = 44; }
-      if (S.rhythm === 'tdp' && !S.arrest && S.t > 45) startArrest('tdp');
-      if (S.rhythm === 'vt') S.hr = 172;
-      if (c.recurs && S.rhythm === 'sinus' && S.recurAt && S.t > S.recurAt && S.mag === 0) { S.recurAt = null; S.rhythm = 'tdp'; S.pulse = true; S.arrest = false; S.sbp = 64; S.dbp = 30; simLog('Torsades again! He is grey and barely rousable.', 'warn'); }
-      // non-shockable conversion mid-cycle: ETCO2 jump
-      if (S.arrest && !SHOCKABLE[S.rhythm] && c.convert && c.convert.checks && S.cpr && readyForRosc() && S.checks.length >= c.convert.checks - 1 && !S.roscSoon) {
-        S.roscSoon = true; S.rhythm = 'rosc'; simLog('ETCO₂ has suddenly risen to 40 mmHg.', 'info');
-      }
-      simVitals();
-    }
-    function readyForRosc() {
-      const S = SIM, need = (S.scn.convert && S.scn.convert.need) || [];
-      return need.every(n => n === 'epi' ? S.epiTimes.length > 0 : n === 'anti' ? S.antiDoses > 0 : n === 'fix' ? S.fixed : n === 'calcium' ? S.calcium : n === 'lud' ? S.lud : true);
-    }
-
-    // ---------------------------------------------------------------- actions
-    function act(name, arg) {
-      const S = SIM; if (!S || S.ended) return;
-      const c = S.scn, pulseless = S.arrest;
-      const needAccess = () => { if (!S.access) { simErr('No IV/IO access yet — the drug can’t be given', 3); return true; } return false; };
-      switch (name) {
-        case 'cpr': {
-          if (!S.cpr) {
-            if (!pulseless) { simErr('Chest compressions on a patient with a pulse', 15); return; }
-            S.cpr = true; S.cprStartedAt = S.t; if (S.firstCprAt === null) S.firstCprAt = S.t; if (S.cycleStart === null) S.cycleStart = S.t;
-            if (S.pauseStart !== null && S.t - S.pauseStart > 10 && S.firstCprAt !== S.t) simLog('Pause was ' + Math.round(S.t - S.pauseStart) + ' s — aim for under 10 s.', 'warn');
-            S.pauseStart = null; S.awaitingCpr = null;
-            simLog('Compressions started (100–120/min).');
-          } else { S.cpr = false; S.lastCprStop = S.t; S.pauseStart = S.t; simLog('Compressions paused.'); }
-          break;
-        }
-        case 'check': {
-          if (S.cpr) { S.cpr = false; S.lastCprStop = S.t; S.pauseStart = S.t; }
-          S.checks.push({ t: S.t, rhythm: S.rhythm });
-          S.cycleStart = null;
-          if (S.arrest && (S.roscSoon || S.rhythm === 'rosc')) { achieveRosc('Rhythm check: organised rhythm — and there is a pulse!'); simGood('Recognised ROSC at the rhythm check'); break; }
-          // non-shockable ROSC at a check
-          if (S.arrest && !SHOCKABLE[S.rhythm] && c.convert && c.convert.checks && S.checks.length >= c.convert.checks && readyForRosc()) { achieveRosc('Rhythm check: organised rhythm — and there is a pulse!'); break; }
-          simLog('Rhythm check — look at the monitor. ' + (S.mode === 'guided' ? 'It shows ' + rhythmName(S) + '.' : 'What is it?'));
-          break;
-        }
-        case 'pulse': {
-          if (S.arrest && S.rhythm === 'rosc' && !S.cpr) { achieveRosc('Pulse present — ROSC!'); break; }
-          if (SHOCKABLE[S.rhythm] && S.arrest) simLog('No pulse. (In VF/pVT you don’t need a pulse check — shock.)', 'warn');
-          else simLog(S.pulse ? 'Pulse present — ' + (S.sbp ? 'BP ' + S.sbp + '/' + S.dbp : 'weak') + '.' : 'No pulse.');
-          break;
-        }
-        case 'pads': S.pads = true; simLog('Pads on, monitoring through the pads.'); break;
-        case 'energy': S.energy = arg; S.charged = false; break;
-        case 'sync': S.sync = !S.sync; S.charged = false; simLog('Sync ' + (S.sync ? 'ON — markers on each QRS' : 'OFF'), 'info'); break;
-        case 'charge': if (!S.pads) { simLog('Put the pads on first.', 'warn'); return; } S.charged = true; simLog('Charging ' + S.energy + ' J… charged. Everybody clear!'); break;
-        case 'shock': doShock(); break;
-        case 'iv': if (S.access || S.accessPending) return; S.ivTried = true; S.accessPending = { type: 'iv', at: S.t + 40, fail: c.id === 'pea_bleed' && !S.ivFailedOnce }; if (c.id === 'pea_bleed') S.ivFailedOnce = true; simLog('Nurse attempting IV access…'); break;
-        case 'io': if (S.access || S.accessPending) return; if (!S.ivTried && !(c.id === 'pea_bleed' && S.ivFailedOnce)) simLog('IO before trying IV: 2025 recommends IV first, IO if IV fails or isn’t feasible.', 'warn'); S.accessPending = { type: 'io', at: S.t + 20 }; simLog('Inserting IO needle (humerus)…'); break;
-        case 'airway': {
-          if (S.airway === 'advanced') return;
-          if (S.arrest && S.shocks < 2 && SHOCKABLE[S.rhythm] && S.t - (S.arrestAt || 0) < 150) simLog('Early intubation: if it would interrupt compressions, defer the airway until CPR and shocks have failed.', 'warn');
-          S.airway = 'advanced'; S.capno = true; simLog('Advanced airway placed; waveform capnography confirms placement. Now 1 breath every 6 s with continuous compressions.'); simGood('Advanced airway confirmed with waveform capnography'); break;
-        }
-        case 'epi': {
-          if (needAccess()) return;
-          if (!pulseless) { simErr('Epinephrine 1 mg IV push given to a patient with a pulse — that is the arrest dose (risk of severe hypertension / arrhythmia)', 15); return; }
-          const last = S.epiTimes[S.epiTimes.length - 1];
-          if (last !== undefined && S.t - last < 180) simErr('Epinephrine repeated after only ' + Math.round(S.t - last) + ' s — the interval is every 3–5 minutes', 5);
-          if (SHOCKABLE[S.rhythm] && S.shocks < 2) simLog('In a shockable rhythm, epinephrine is given after initial shocks have failed (usually after the 2nd shock).', 'warn');
-          S.epiTimes.push(S.t); S.drugs.push({ name: 'epi', t: S.t, d: '1 mg' }); simLog('Epinephrine 1 mg IV/IO given, flushed.'); break;
-        }
-        case 'amio': {
-          if (needAccess()) return;
-          if (!pulseless) {   // stable VT dose
-            S.drugs.push({ name: 'amio150', t: S.t, d: '150 mg over 10 min' }); simLog('Amiodarone 150 mg IV over 10 minutes started.');
-            if (S.rhythm === 'vt' && !S.flagUnstable) { S.convertAt = S.t + 240; S.amioStable = true; }
-            if (S.rhythm === 'tdp') simErr('Amiodarone in torsades with a long QT can prolong the QT further', 8);
-            return;
-          }
-          if (!SHOCKABLE[S.rhythm]) { simErr('Antiarrhythmic in a non-shockable rhythm — it has no role there', 6); return; }
-          const dose = S.antiDoses === 0 ? '300 mg' : '150 mg';
-          if (S.shocks < 3 && S.antiDoses === 0) simLog('Amiodarone is used for VF/pVT that persists after shocks (usually after the 3rd).', 'warn');
-          if (S.antiDoses >= 2) { simErr('A third amiodarone bolus — the arrest doses are 300 mg then 150 mg', 4); return; }
-          S.antiDoses++; S.drugs.push({ name: 'amio', t: S.t, d: dose }); simLog('Amiodarone ' + dose + ' IV/IO given.'); break;
-        }
-        case 'lido': {
-          if (needAccess()) return;
-          if (!pulseless || !SHOCKABLE[S.rhythm]) { simErr('Lidocaine bolus here doesn’t fit the algorithm', 4); return; }
-          const kg = c.kg || 75, dose = S.antiDoses === 0 ? Math.round(kg * 1.25) + ' mg (≈1–1.5 mg/kg)' : Math.round(kg * 0.6) + ' mg (≈0.5–0.75 mg/kg)';
-          S.antiDoses++; S.drugs.push({ name: 'lido', t: S.t, d: dose }); simLog('Lidocaine ' + dose + ' given.'); break;
-        }
-        case 'atropine': {
-          if (needAccess()) return;
-          if (pulseless) { simErr('Atropine is not part of the cardiac arrest algorithm', 6); return; }
-          if (S.atropine >= 3) { simErr('Atropine maximum is 3 mg', 5); return; }
-          S.atropine++; S.drugs.push({ name: 'atropine', t: S.t, d: '1 mg' }); simLog('Atropine 1 mg IV given.');
-          if (S.rhythm === 'brady') simLog(c.atropineWorks ? 'Heart rate improves.' : 'No change — HR still 32. Complete block with a wide escape is often below the AV node.', c.atropineWorks ? 'info' : 'warn');
-          else simErr('Atropine for a fast rhythm?', 8);
-          break;
-        }
-        case 'dopa': case 'epiinf': {
-          if (needAccess()) return;
-          if (pulseless) { simErr('An infusion isn’t the treatment for cardiac arrest', 5); return; }
-          if (S.rhythm !== 'brady') { simErr('Chronotropic infusion for a tachycardia', 8); return; }
-          S.infusion = name; S.drugs.push({ name, t: S.t, d: name === 'dopa' ? '5–20 mcg/kg/min' : '2–10 mcg/min' });
-          simLog((name === 'dopa' ? 'Dopamine 5–20 mcg/kg/min' : 'Epinephrine 2–10 mcg/min') + ' infusion started; HR rises a little (48), BP 88/52.'); break;
-        }
-        case 'tcp': {
-          if (!S.pads) { simLog('Pads first.', 'warn'); return; }
-          if (pulseless) { simErr('Pacing in cardiac arrest is not recommended — CPR and the arrest algorithm', 6); return; }
-          if (!S.sedated) simLog('Pacing is painful: give analgesia / sedation when feasible.', 'warn');
-          S.tcp.on = true; S.tcp.mA = arg || 40; if (S.rhythm === 'brady' && S.tcp.mA >= c.captureMA) S.captured = true;
-          if (S.rhythm === 'brady') simLog(S.tcp.mA >= c.captureMA ? 'Pacing at ' + S.tcp.rate + '/min, ' + S.tcp.mA + ' mA: spikes followed by wide QRS (electrical capture). Feel for a pulse to confirm mechanical capture.' : 'Pacing spikes at ' + S.tcp.mA + ' mA but no QRS after them — no capture. Increase the current.', S.tcp.mA >= c.captureMA ? 'info' : 'warn');
-          break;
-        }
-        case 'tvp': if (S.rhythm === 'brady' && (S.tcp.on && S.tcp.mA >= c.captureMA || S.infusion)) { simLog('Cardiology arrive and float a transvenous pacing wire. Stable at 70/min.'); S.rhythm = 'sinus'; S.tcp.on = false; S.done = true; endSoon(); } else simLog('Cardiology are on their way — keep the patient perfused meanwhile (pacing or infusion).', 'warn'); break;
-        case 'vagal': if (S.rhythm === 'svt') { S.vagal = true; simLog('Modified Valsalva: strain for 15 s, then lie flat with legs raised. Brief slowing… back to 186.'); } else simLog('Vagal manoeuvres are for regular narrow tachycardias.', 'warn'); break;
-        case 'adenosine': {
-          if (needAccess()) return;
-          if (pulseless) { simErr('Adenosine in cardiac arrest', 8); return; }
-          const dose = S.adenosine === 0 ? 6 : 12;
-          if (S.adenosine >= 2) { simErr('More adenosine after 6 + 12 mg — move on (expert help, other drugs, cardioversion)', 3); return; }
-          S.adenosine++; S.drugs.push({ name: 'adenosine', t: S.t, d: dose + ' mg' });
-          if (S.rhythm === 'af') { simErr('Adenosine in an irregular rhythm — it won’t convert AF', 5); return; }
-          if (S.rhythm === 'tdp') { simErr('Adenosine in polymorphic VT (harm)', 12); return; }
-          if (S.rhythm === 'vt') { simLog('Adenosine ' + dose + ' mg: no change. (Allowed only because this VT is regular and monomorphic.)'); return; }
-          if (S.rhythm === 'svt') {
-            if (dose >= (c.adenosineNeeds || 6)) { S.rhythm = 'sinus'; S.hr = 88; simLog('Adenosine ' + dose + ' mg rapid push + flush: a few seconds of asystole, then sinus rhythm at 88. "That feels better."'); simGood('Converted SVT with adenosine'); endSoon(); }
-            else simLog('Adenosine 6 mg rapid push + flush: transient AV block — then SVT resumes at 186.', 'warn');
-          }
-          break;
-        }
-        case 'ccb': case 'bb': {
-          if (needAccess()) return;
-          const nm = name === 'ccb' ? 'Diltiazem/verapamil' : 'IV β-blocker';
-          S.drugs.push({ name, t: S.t, d: '' });
-          if (S.rhythm === 'vt' || S.rhythm === 'tdp') { simErr(nm + ' in a wide-complex tachycardia (class 3: harm)', 20); simLog('BP falls to 62/30… he loses consciousness.', 'err'); startArrest('pvt'); return; }
-          if (S.rhythm === 'af' && S.sbp < 90) { simErr(nm + ' while hypotensive and unstable — this needs cardioversion', 12); S.sbp = 64; S.dbp = 36; return; }
-          if (S.rhythm === 'svt') { simLog(nm + ' given — reasonable after adenosine fails. Rate slows, then sinus rhythm.'); S.rhythm = 'sinus'; endSoon(); return; }
-          simErr(nm + ' here doesn’t fit', 5); break;
-        }
-        case 'procain': {
-          if (needAccess()) return;
-          if (pulseless) { simErr('Procainamide in arrest is of uncertain benefit — not in the arrest algorithm', 4); return; }
-          S.drugs.push({ name: 'procain', t: S.t, d: '20–50 mg/min' });
-          if (S.rhythm === 'tdp') { simErr('Procainamide prolongs QT — harmful in torsades', 10); return; }
-          if (S.rhythm === 'vt' && !S.flagUnstable) { S.convertAt = S.t + 180; simLog('Procainamide 20–50 mg/min started. Watch BP and QRS width; stop at 17 mg/kg.'); return; }
-          simLog('Procainamide infusion started.'); break;
-        }
-        case 'mag': {
-          if (needAccess()) return;
-          S.mag++; S.drugs.push({ name: 'mag', t: S.t, d: '' });
-          if (c.id === 'tdp') { simLog('Magnesium given for recurrent torsades with a long QT.'); simGood('Magnesium for long-QT torsades'); if (S.rhythm === 'sinus') endSoon(); return; }
-          if (c.id === 'preg') { simErr('More magnesium during a magnesium-related arrest', 15); return; }
-          if (S.arrest) simErr('Routine magnesium in cardiac arrest is not recommended', 5);
-          break;
-        }
-        case 'calcium': {
-          if (needAccess()) return;
-          S.calcium = true; S.drugs.push({ name: 'calcium', t: S.t, d: '' });
-          if (c.id === 'preg') { simLog('Calcium given after stopping the magnesium.'); simGood('Calcium for arrest on IV magnesium'); return; }
-          if (c.id === 'hyperk') { simLog('IV calcium given (2025: benefit not well established in hyperkalaemic arrest, but it may be considered).'); return; }
-          if (S.arrest) simErr('Routine calcium in cardiac arrest is not recommended', 5);
-          break;
-        }
-        case 'bicarb': { if (needAccess()) return; S.drugs.push({ name: 'bicarb', t: S.t, d: '' }); if (c.id === 'hyperk') simLog('Sodium bicarbonate given (2025: not well established in hyperkalaemic arrest).'); else if (S.arrest) simErr('Routine bicarbonate in arrest is not recommended', 5); break; }
-        case 'insulin': { if (needAccess()) return; S.drugs.push({ name: 'insulin', t: S.t, d: '' }); simLog(c.id === 'hyperk' ? 'Insulin + glucose given (unproven in arrest; matters more after ROSC).' : 'Insulin + glucose given.'); break; }
-        case 'blood': {
-          if (needAccess()) return;
-          S.drugs.push({ name: 'blood', t: S.t, d: '' });
-          if (c.id === 'pea_bleed') { S.fixed = true; simLog('Major haemorrhage protocol: O-negative blood and fluids running fast through the access. GI team called.'); simGood('Treated the cause (hypovolaemia)'); }
-          else simLog('Fluids running.');
-          break;
-        }
-        case 'stopmag': if (c.id === 'preg') { S.magStopped = true; simLog('Magnesium infusion stopped.'); simGood('Stopped the magnesium'); } break;
-        case 'lud': if (c.pregnant) { S.lud = true; simLog('Continuous manual left lateral uterine displacement in place.'); simGood('Left uterine displacement'); } break;
-        case 'delivery': if (c.pregnant) { S.delivered = true; S.deliveredAt = S.t; simLog('Obstetric team performs resuscitative delivery at the bedside. Neonatal team takes the baby.'); if (S.arrest && S.t - S.arrestAt <= 330) simGood('Delivery within ~5 minutes of arrest'); } break;
-        case 'pocus': {
-          if (S.cpr) simLog('Ultrasound only during the rhythm check, without lengthening the pause.', 'warn');
-          simLog('Ultrasound: ' + (c.pocus || (c.id === 'hyperk' ? 'no effusion, poorly contracting ventricle.' : 'no pericardial effusion, no obvious RV dilatation.'))); break;
-        }
-        case 'labs': simLog('Blood gas: ' + (c.labs ? Object.entries(c.labs).map(([k, v]) => k + ' ' + v).join(', ') : 'pH 7.24, K⁺ 4.6 mmol/L, Hb 128 g/L, lactate 6.') + '.'); if (c.id === 'hyperk') simGood('Checked potassium'); break;
-        case 'ecg12': if (S.rhythm === 'rosc') { S.post.ecg = true; simLog(c.post && c.post.stemi ? '12-lead: ST elevation in II, III, aVF with reciprocal depression in I, aVL — inferior STEMI.' : '12-lead: sinus tachycardia, no ST elevation.'); } else simLog('12-lead recorded.'); break;
-        case 'naloxone': { if (needAccess()) return; S.drugs.push({ name: 'naloxone', t: S.t, d: '' }); simLog('Naloxone given (only if it doesn’t interrupt CPR).'); break; }
-        case 'sedate': if (!pulseless) { S.sedated = true; simLog('Sedation/analgesia given (e.g. a short-acting sedative ± fentanyl).'); } break;
-        case 'o2': if (S.rhythm === 'rosc') { S.post.o2Titrated = true; simLog('FiO₂ titrated down: SpO₂ 95%.'); simGood('SpO₂ 90–98%'); } break;
-        case 'vent': if (S.rhythm === 'rosc') { S.post.vent = true; simLog('Ventilation adjusted: ETCO₂ 40, PaCO₂ 41.'); simGood('PCO₂ 35–45'); } break;
-        case 'pressor': if (S.rhythm === 'rosc') { S.post.pressor = true; simLog('Norepinephrine infusion + fluid bolus: BP 112/64 (MAP 80).'); simGood('MAP ≥ 65'); } break;
-        case 'cath': if (S.rhythm === 'rosc') { S.post.cath = true; simLog(c.post && c.post.stemi ? 'Cath lab activated for emergency angiography.' : 'Cardiology review; angiography when appropriate.'); if (c.post && c.post.stemi) simGood('Emergency angiography for STEMI after ROSC'); } break;
-        case 'ttm': if (S.rhythm === 'rosc') { S.post.ttm = true; simLog('Not following commands: deliberate temperature control 32–37.5 °C started (at least 36 h); EEG requested.'); simGood('Temperature control in a comatose patient'); } break;
-        case 'dialysis': if (S.rhythm === 'rosc') { S.post.dialysis = true; simLog('Renal team: urgent dialysis arranged; insulin + glucose and K⁺ recheck.'); simGood('Urgent dialysis after ROSC'); } break;
-        case 'end': endSim(); return;
-      }
-      simVitals(); renderSimUI();
-    }
-    function doShock() {
-      const S = SIM, c = S.scn;
-      if (!S.charged) { simLog('Charge first.', 'warn'); return; }
-      if (S.cpr) { simErr('Shock attempted during compressions — "Clear!" first (pause compressions only for the shock)', 4); S.cpr = false; S.lastCprStop = S.t; S.pauseStart = S.t; }
-      if (S.sync && (S.rhythm === 'vf' || S.rhythm === 'tdp')) { simErr('Sync can’t find R waves in ' + (S.rhythm === 'vf' ? 'VF' : 'polymorphic VT') + ' — no shock delivered. Turn sync OFF and defibrillate', 8); S.charged = false; return; }
-      const preShock = S.t - (S.lastCprStop || S.t);
-      S.charged = false; S.shocks++; S.shockTimes.push(S.t); if (S.firstShockAt === null) S.firstShockAt = S.t;
-      if (S.arrest) { S.preShock.push(preShock); S.awaitingCpr = S.t; }
-      simLog('⚡ Shock ' + S.shocks + ' delivered (' + S.energy + ' J' + (S.sync ? ', synchronised' : '') + ').');
-      // non-shockable rhythm
-      if (S.arrest && !SHOCKABLE[S.rhythm]) { simErr('Shocked a non-shockable rhythm (asystole/PEA) — no benefit, interrupts CPR', 15); return; }
-      if (!S.arrest) {
-        // a perfusing rhythm
-        if (S.rhythm === 'tdp') { if (S.sync) return; S.rhythm = 'sinus'; S.recurAt = S.t + 60; simLog('Back to sinus rhythm, QTc still very long.'); simGood('Immediate unsynchronised shock for polymorphic VT'); return; }
-        if (!S.sync && ['svt', 'af', 'vt', 'sinus', 'brady', 'rosc'].includes(S.rhythm)) { simErr('UNsynchronised shock on an organised rhythm with a pulse — shock on the T wave can cause VF', 20); startArrest('vf'); return; }
-        if (S.sync && !S.sedated) simLog('Cardioversion without sedation — sedate whenever feasible.', 'warn');
-        if (S.rhythm === 'af') { if (S.energy >= (c.needJ || 200)) { S.rhythm = 'sinus'; simLog('Synchronised cardioversion: sinus rhythm 92, BP 116/70.'); simGood('Cardioverted unstable AF at ≥ 200 J'); endSoon(); } else simLog('Still AF. (2025: start AF cardioversion at ≥ 200 J.)', 'warn'); return; }
-        if (S.rhythm === 'svt') { S.rhythm = 'sinus'; simLog('Synchronised cardioversion: sinus rhythm.'); endSoon(); return; }
-        if (S.rhythm === 'vt') { S.rhythm = 'sinus'; simLog('Synchronised cardioversion: sinus rhythm 84, BP 118/72.'); if (S.flagUnstable) simGood('Cardioverted unstable VT'); endSoon(); return; }
-        return;
-      }
-      // shockable arrest
-      const conv = c.convert || { shocks: 2, need: [] };
-      if (S.shocks >= conv.shocks && readyForRosc()) { S.rhythm = 'rosc'; S.pulse = true; simLog('(Rhythm after the shock is organised — but keep going: CPR straight away, check at 2 minutes.)', 'info'); }
-      else if (c.recurs && S.rhythm === 'tdp') { S.rhythm = 'sinus'; S.pulse = true; S.arrest = false; S.roscAt = S.t; S.recurAt = S.t + 60; simLog('Sinus rhythm with a pulse.'); }
-    }
-    function rhythmName(S) {
-      return { vf: 'ventricular fibrillation', pvt: 'monomorphic VT (pulseless)', vt: 'monomorphic VT', tdp: 'polymorphic VT (torsades)', asys: 'asystole', pea: 'an organised rhythm (PEA if no pulse)', rosc: 'an organised rhythm', brady: 'complete heart block', svt: 'a regular narrow-complex tachycardia', af: 'atrial fibrillation', sinus: 'sinus rhythm' }[S.rhythm] || S.rhythm;
-    }
-    function endSoon() { if (SIM && !SIM.endAt) SIM.endAt = SIM.t + 20; }
-    function endSim() { if (!SIM) return; SIM.ended = true; SIM.running = false; stopSimLoop(); aclsView = { screen: 'debrief' }; renderAcls(); setRoute('#/acls/debrief', true); }
-
-    // ---------------------------------------------------------------- guided hint
-    function nextHint(S) {
-      const c = S.scn;
-      if (S.arrest) {
-        if (!S.cpr && S.firstCprAt === null) return 'Start compressions';
-        if (!S.pads) return 'Pads on (Defib tab)';
-        const shockable = !!SHOCKABLE[S.rhythm];
-        const inCheck = !S.cpr && S.cycleStart === null;
-        if (inCheck && shockable) return S.sync ? 'Turn sync OFF, charge and shock' : S.charged ? 'Shock now, then CPR straight away' : 'Charge to ' + S.energy + ' J (compressions continue while charging)';
-        if (!S.cpr) return 'Resume compressions';
-        if (!S.access && !S.accessPending) return 'Get IV access (IO if it fails)';
-        if (!shockable && S.epiTimes.length === 0 && S.access) return 'Epinephrine 1 mg now';
-        if (shockable && S.shocks >= 2 && S.epiTimes.length === 0 && S.access) return 'Epinephrine 1 mg';
-        if (shockable && S.shocks >= 3 && S.antiDoses === 0 && S.access) return 'Amiodarone 300 mg (or lidocaine)';
-        const last = S.epiTimes[S.epiTimes.length - 1];
-        if (last !== undefined && S.t - last > 220 && S.access) return 'Epinephrine due (every 3–5 min)';
-        if (c.pregnant && !S.lud) return 'Left uterine displacement';
-        if (c.pregnant && !S.magStopped) return 'Stop the magnesium';
-        if (c.pregnant && !S.calcium) return 'Give calcium (arrest on magnesium)';
-        if (c.pregnant && !S.delivered) return 'Resuscitative delivery (aim for 5 min)';
-        if (!shockable && !S.fixed && c.fix) return 'Find the cause — Assess tab, H’s and T’s';
-        if (S.cycleStart !== null && S.t - S.cycleStart >= 115) return 'Rhythm check (2 minutes up)';
-        return 'Good CPR; next rhythm check at ' + fmt(120 - (S.t - (S.cycleStart || S.t)));
-      }
-      if (S.rhythm === 'rosc') {
-        if (!S.post.o2Titrated) return 'Titrate oxygen to SpO₂ 90–98%';
-        if (!S.post.vent) return 'Ventilate to PCO₂ 35–45';
-        if (!S.post.pressor && S.sbp < 90) return 'Treat hypotension: MAP ≥ 65';
-        if (!S.post.ecg) return '12-lead ECG';
-        if (c.post && c.post.stemi && !S.post.cath) return 'Emergency angiography';
-        if (c.post && c.post.dialysis && !S.post.dialysis) return 'Arrange urgent dialysis';
-        if (c.post && c.post.comatose && !S.post.ttm) return 'Not following commands: temperature control';
-        return 'Post-ROSC bundle done — End & debrief';
-      }
-      if (S.rhythm === 'brady') { if (!S.pads) return 'Pads on'; if (!S.access && !S.accessPending) return 'IV access'; if (S.atropine === 0) return 'Atropine 1 mg'; if (!(S.tcp.on && S.tcp.mA >= c.captureMA) && !S.infusion) return 'Pace (≥ capture current) or start an infusion'; return 'Transvenous pacing / expert'; }
-      if (S.rhythm === 'svt') { if (!S.vagal) return 'Vagal manoeuvre'; if (!S.access && !S.accessPending) return 'IV access (antecubital)'; return S.adenosine === 0 ? 'Adenosine 6 mg rapid push + flush' : 'Adenosine 12 mg'; }
-      if (S.rhythm === 'af') { if (!S.pads) return 'Pads on'; if (!S.sync) return 'Sync ON'; if (S.energy < 200) return 'Energy ≥ 200 J'; if (!S.sedated) return 'Sedate if feasible'; return 'Charge and shock (synchronised)'; }
-      if (S.rhythm === 'vt') { if (!S.pads) return 'Pads on (it may deteriorate)'; if (S.flagUnstable) return 'Unstable now: sync ON → sedate → cardiovert'; if (!S.access && !S.accessPending) return 'IV access'; return 'Amiodarone 150 mg over 10 min (or procainamide)'; }
-      if (S.rhythm === 'tdp') { if (!S.pads) return 'Pads on — now'; if (S.sync) return 'Sync OFF — defibrillate'; return 'Charge and shock (unsynchronised)'; }
-      if (S.rhythm === 'sinus' && c.id === 'tdp' && S.mag === 0) return 'Magnesium (recurrent torsades with long QT)';
-      return 'Stable — End & debrief when ready';
-    }
-
-    // ---------------------------------------------------------------- debrief scoring
-    function debrief(S) {
-      const c = S.scn, items = [];
-      const ok = (cond, good, bad, pts) => items.push({ ok: !!cond, text: cond ? good : bad, pts: cond ? 0 : (pts || 10) });
-      const arrestDur = S.roscAt !== null && S.arrestAt !== null ? S.roscAt - S.arrestAt : S.arrestAt !== null ? S.t - S.arrestAt : 0;
-      if (S.arrestAt !== null) {
-        const ccf = arrestDur > 0 ? S.cprTime / arrestDur : 0;
-        ok(S.firstCprAt !== null && S.firstCprAt - S.arrestAt <= 10, 'Compressions started within 10 s', 'Compressions started late (' + (S.firstCprAt === null ? 'never' : Math.round(S.firstCprAt - S.arrestAt) + ' s') + ')', 15);
-        ok(ccf >= 0.8, 'Chest-compression fraction ' + Math.round(ccf * 100) + '% (aim ≥ 80%)', 'Chest-compression fraction ' + Math.round(ccf * 100) + '% — aim for at least 80% (60% minimum)', ccf < 0.6 ? 15 : 8);
-        ok(S.longestPause <= 10, 'No pause longer than 10 s', 'Longest pause ' + Math.round(S.longestPause) + ' s — keep pauses under 10 s', 6);
-        if (S.preShock.length) { const mx = Math.max(...S.preShock); ok(mx <= 10, 'Pre-shock pauses short (max ' + Math.round(mx) + ' s)', 'Longest pre-shock pause ' + Math.round(mx) + ' s — charge during compressions, pause only to shock', 6); }
-        const startShockable = !!SHOCKABLE[S.arrestRhythm];
-        if (startShockable) ok(S.firstShockAt !== null && S.firstShockAt - S.arrestAt <= 120, 'First shock within 2 minutes', 'First shock ' + (S.firstShockAt === null ? 'never given' : 'at ' + fmt(S.firstShockAt - S.arrestAt)), 15);
-        if (S.epiTimes.length) {
-          const first = S.epiTimes[0] - S.arrestAt;
-          if (!startShockable) ok(first <= 300, 'Epinephrine early in a non-shockable rhythm (' + fmt(first) + ')', 'First epinephrine at ' + fmt(first) + ' — give it as soon as feasible in asystole/PEA', 10);
-          else { const s2 = S.shockTimes[1]; ok(s2 !== undefined && S.epiTimes[0] >= s2, 'Epinephrine after the initial shocks failed', 'Epinephrine before the 2nd shock — in VF/pVT it comes after initial shocks fail', 5); }
-          const gaps = S.epiTimes.slice(1).map((x, i) => x - S.epiTimes[i]);
-          if (gaps.length) ok(gaps.every(g => g >= 170 && g <= 330), 'Epinephrine every 3–5 minutes', 'Epinephrine intervals ' + gaps.map(g => fmt(g)).join(', ') + ' — aim for every 3–5 min', 5);
-        } else {
-          const end = S.roscAt !== null ? S.roscAt : S.t;
-          const due = startShockable ? (S.shockTimes[1] !== undefined && end - S.shockTimes[1] > 60) : arrestDur > 60;
-          if (due) ok(false, '', 'No epinephrine given during the arrest', 15);
-        }
-        if (startShockable && S.shocks >= 3) ok(S.antiDoses > 0, 'Antiarrhythmic for shock-refractory VF', 'No amiodarone/lidocaine after 3 shocks', 8);
-        ok(!!S.access, 'Vascular access obtained', 'No IV/IO access', 10);
-      }
-      if (c.fix) ok(S.fixed, 'Reversible cause treated', 'The reversible cause (' + c.cause + ') was not treated', 20);
-      if (c.pregnant) { ok(S.lud, 'Left uterine displacement', 'No uterine displacement', 12); ok(S.magStopped && S.calcium, 'Magnesium stopped and calcium given', 'Magnesium not stopped and/or no calcium', 10); ok(S.delivered && S.deliveredAt - S.arrestAt <= 330, 'Delivery by ~5 minutes', 'Resuscitative delivery ' + (S.delivered ? 'at ' + fmt(S.deliveredAt - S.arrestAt) : 'not performed'), 12); }
-      if (S.roscAt !== null) {
-        ok(S.post.o2Titrated, 'Oxygen titrated to SpO₂ 90–98%', 'Oxygen not titrated (SpO₂ 100% risks hyperoxia)', 5);
-        ok(S.post.pressor, 'Hypotension treated (MAP ≥ 65)', 'Post-ROSC hypotension not treated', 8);
-        ok(S.post.ecg, '12-lead ECG after ROSC', 'No 12-lead after ROSC', 6);
-        if (c.post && c.post.stemi) ok(S.post.cath, 'Emergency angiography for STEMI', 'STEMI after ROSC without emergency angiography', 10);
-        if (c.post && c.post.comatose) ok(S.post.ttm, 'Temperature control for a comatose patient', 'No temperature control in a comatose patient', 8);
-        if (c.post && c.post.dialysis) ok(S.post.dialysis, 'Urgent dialysis planned', 'Dialysis not arranged', 6);
-      }
-      if (c.id === 'chb') { ok(S.atropine > 0, 'Atropine tried', 'Atropine not tried first', 4); ok(S.captured || S.infusion, 'Pacing with capture or an infusion', 'Never achieved a perfusing rate (pacing with capture or infusion)', 15); }
-      if (c.id === 'svt') ok(S.rhythm === 'sinus', 'SVT terminated', 'SVT not terminated', 10);
-      if (c.id === 'af_unstable') ok(S.rhythm === 'sinus', 'Unstable AF cardioverted', 'Unstable AF not cardioverted', 15);
-      if (c.id === 'tdp') { ok(S.shocks > 0, 'Defibrillated polymorphic VT', 'Polymorphic VT not shocked', 20); ok(S.mag > 0, 'Magnesium for recurrence with long QT', 'No magnesium for recurrent long-QT torsades', 8); }
-      let score = 100 - items.reduce((a, b) => a + b.pts, 0) - S.errors.reduce((a, b) => a + b.pts, 0);
-      score = Math.max(0, Math.min(100, score));
-      return { items, score, arrestDur };
-    }
-
-    // ---------------------------------------------------------------- rendering
+    // ---------------------------------------------------------------- ACLS home + routing
+    const GROUPS = [['shock', 'Cardiac arrest — shockable (VF / pVT)'], ['nonshock', 'Cardiac arrest — non-shockable (asystole / PEA)'], ['special', 'Special situations & reversible causes'],
+      ['brady', 'Bradycardia with a pulse'], ['tachy', 'Tachycardia with a pulse'], ['post', 'After ROSC']];
     function renderAcls() {
       const host = document.getElementById('aclsRoot');
       if (!host) return;
       if (aclsView.screen !== 'sim') stopSimLoop();
       if (aclsView.screen === 'algo') return renderAlgo(host);
       if (aclsView.screen === 'drill') return renderDrill(host);
-      if (aclsView.screen === 'sim' && SIM) return renderSimShell(host);
-      if (aclsView.screen === 'debrief' && SIM) return renderDebrief(host);
+      if (aclsView.screen === 'sim' && SIM && !SIM.ended) return renderSim(host);
+      if (aclsView.screen === 'outcome' && SIM && SIM.ended) return renderOutcome(host);
       renderHub(host);
     }
     function aclsGo(view, route, replace) { aclsView = view; renderAcls(); window.scrollTo(0, 0); setRoute(route, !!replace); }
     function renderHub(host) {
-      const best = aclsStore.best || {}, dr = aclsStore.drill || { seen: 0, ok: 0 };
+      const st = aclsStore.cases || {}, mode = aclsStore.mode || 'standard', dr = aclsStore.drill || { seen: 0, ok: 0 };
+      const played = ACLS_CASES.filter(c => st[c.id]).length, endings = ACLS_CASES.reduce((a, c) => a + (c.variants || []).length, 0), seen = ACLS_CASES.reduce((a, c) => a + ((st[c.id] || {}).seen || []).length, 0);
+      const modeBtn = (m, l) => `<button type="button" class="sub-btn ${mode === m ? 'active' : ''}" data-mode="${m}">${l}</button>`;
       host.innerHTML = `
-        <div class="panel learn-hero acls-hero"><div class="learn-hero-text"><h2>ACLS</h2>
-          <p class="muted">Adult advanced life support, built on the <strong>2025 AHA guidelines</strong>. Learn the algorithms, drill the decisions, then run a code against the clock.</p></div></div>
-        <h3 class="acls-h">Algorithms</h3>
-        <div class="acls-grid">${ALGO_ORDER.map(k => `<button class="panel acls-card" type="button" data-algo="${k}"><strong>${esc(ALGOS[k].name)}</strong><span class="muted">${k === 'arrest' ? 'VF/pVT and asystole/PEA' : k === 'brady' ? 'Atropine, pacing, infusions' : k === 'tachy' ? 'Stable vs unstable, narrow vs wide' : k === 'post' ? 'The post-cardiac-arrest bundle' : k === 'preg' ? 'Uterine displacement, delivery' : 'H’s and T’s'}</span></button>`).join('')}</div>
-        <h3 class="acls-h">Quick drills</h3>
-        <button class="panel acls-card acls-wide" type="button" data-drill="1"><strong>Decision drill · ${DRILLS.length} questions</strong><span class="muted">Shock or not, which drug, which dose — many with a real rhythm strip. ${dr.seen ? `Your accuracy: ${Math.round(100 * dr.ok / dr.seen)}% of ${dr.seen}` : 'Missed questions come back first.'}</span></button>
-        <h3 class="acls-h">Megacode simulations</h3>
-        <p class="muted acls-sub">A live monitor, a 2-minute CPR clock and a patient who responds to what you do. Choose <b>Guided</b> (next step shown), <b>Standard</b> or <b>Exam</b> (no hints).</p>
-        <div class="acls-scn">${SCENARIOS.map(s => `<div class="panel acls-scn-card"><div class="acls-scn-top"><strong>${esc(s.title)}</strong>${best[s.id] !== undefined ? `<span class="acls-best">Best ${best[s.id]}%</span>` : ''}</div>
-          <div class="acls-tags">${s.tags.map(t => `<span class="tc-kind">${esc(t)}</span>`).join('')}<span class="tc-kind">Level ${s.lvl}</span></div>
-          <div class="set-row"><button class="btn btn-primary" type="button" data-sim="${s.id}" data-mode="guided">Guided</button><button class="btn" type="button" data-sim="${s.id}" data-mode="standard">Standard</button><button class="btn" type="button" data-sim="${s.id}" data-mode="exam">Exam</button></div></div>`).join('')}</div>
-        <p class="muted learn-foot">Based on the 2025 American Heart Association Guidelines for CPR and Emergency Cardiovascular Care (Parts 9, 10 and 11) and the 2025 adult algorithms, rewritten for teaching. Not a substitute for a certified ACLS course; follow your local protocols and device instructions.</p>`;
+        <div class="panel acls-test">
+          <h2>ACLS</h2>
+          <p class="muted">Run a code. A random patient, a live monitor, a team waiting for your decisions — shock, drugs, airway, causes — and a real ending: ROSC and ICU, or death.</p>
+          <button class="btn btn-primary acls-testme" type="button" data-test="1">🎲 Test me — random case</button>
+          <div class="acls-mode"><span class="muted">Mode</span>${modeBtn('guided', 'Guided')}${modeBtn('standard', 'Standard')}${modeBtn('exam', 'Exam')}</div>
+          <p class="muted acls-modehelp">${mode === 'guided' ? 'Guided: the next step is shown and rhythms are named for you.' : mode === 'exam' ? 'Exam: no hints, no pause — like the real thing.' : 'Standard: no hints; you name the rhythm at each check.'}</p>
+          <div class="acls-progress"><span><b>${played}</b> / ${ACLS_CASES.length} cases played</span><span><b>${seen}</b> / ${endings} endings seen</span>${dr.seen ? `<span>Drill ${Math.round(100 * dr.ok / dr.seen)}%</span>` : ''}</div>
+        </div>
+        <h3 class="acls-h">Case library</h3>
+        <p class="muted acls-sub">Same story, different patient response — play a case again to meet its other endings.</p>
+        ${GROUPS.map(([g, label]) => { const cs = ACLS_CASES.filter(c => c.group === g); return `<details class="acls-group" ${g === 'shock' ? 'open' : ''}><summary><span>${esc(label)}</span><span class="muted">${cs.filter(c => st[c.id]).length}/${cs.length}</span></summary>
+          <div class="acls-scn">${cs.map(c => { const r = st[c.id]; const nv = (c.variants || []).length; return `<button type="button" class="panel acls-case" data-case="${c.id}">
+            <span class="acls-case-t">${esc(c.title)}</span>
+            <span class="acls-case-m">${'●'.repeat(c.lvl)}${'○'.repeat(3 - c.lvl)} · ${nv} ending${nv > 1 ? 's' : ''}${r ? ` · seen ${r.seen.length}/${nv} · best ${r.best}%` : ''}</span></button>`; }).join('')}</div>
+          <button class="btn acls-grouptest" type="button" data-gtest="${g}">🎲 Random ${esc(label.split(' —')[0].split(' &')[0].toLowerCase())} case</button></details>`; }).join('')}
+        <h3 class="acls-h">Algorithms (2025 AHA)</h3>
+        <div class="acls-grid">${ALGO_ORDER.map(k => `<button class="panel acls-card" type="button" data-algo="${k}"><strong>${esc(ALGOS[k].name)}</strong><span class="muted">${k === 'arrest' ? 'VF/pVT and asystole/PEA' : k === 'brady' ? 'Atropine, pacing, infusions' : k === 'tachy' ? 'Stable vs unstable, narrow vs wide' : k === 'post' ? 'The post-arrest bundle' : k === 'preg' ? 'Uterine displacement, delivery' : 'H’s and T’s'}</span></button>`).join('')}</div>
+        <h3 class="acls-h">Quick drill</h3>
+        <button class="panel acls-card acls-wide" type="button" data-drill="1"><strong>Decision drill · ${DRILLS.length} questions</strong><span class="muted">Shock or not, which drug, which dose — many with a real rhythm strip.</span></button>
+        <p class="muted learn-foot">Based on the 2025 American Heart Association Guidelines for CPR and Emergency Cardiovascular Care (Parts 9, 10, 11) and the 2025 adult algorithms, rewritten for teaching. Simulated outcomes are for learning, not prediction. Not a substitute for a certified ACLS course; follow local protocols and device instructions.</p>`;
+      host.querySelector('[data-test]').onclick = () => { aclsView.filter = null; testMe(aclsStore.mode || 'standard'); };
+      host.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { aclsStore.mode = b.dataset.mode; aclsSave(); renderAcls(); });
+      host.querySelectorAll('[data-gtest]').forEach(b => b.onclick = () => { aclsView.filter = b.dataset.gtest; testMe(aclsStore.mode || 'standard'); });
+      host.querySelectorAll('[data-case]').forEach(b => b.onclick = () => { const c = ACLS_CASES.find(x => x.id === b.dataset.case); newRun(c, aclsStore.mode || 'standard'); aclsGo({ screen: 'sim' }, '#/acls/sim/' + c.id); });
       host.querySelectorAll('[data-algo]').forEach(b => b.onclick = () => aclsGo({ screen: 'algo', algo: b.dataset.algo, node: ALGOS[b.dataset.algo].start, path: [], whole: false }, '#/acls/algo/' + b.dataset.algo));
       host.querySelector('[data-drill]').onclick = () => { startDrill(); aclsGo(aclsView, '#/acls/drill'); };
-      host.querySelectorAll('[data-sim]').forEach(b => b.onclick = () => { const s = SCENARIOS.find(x => x.id === b.dataset.sim); newSim(s, b.dataset.mode); aclsGo({ screen: 'sim' }, '#/acls/sim/' + s.id); });
+    }
+    function aclsRoute() {
+      const v = aclsView;
+      if (v.screen === 'algo') return '#/acls/algo/' + v.algo;
+      if (v.screen === 'drill') return '#/acls/drill';
+      if (v.screen === 'sim' && SIM) return '#/acls/sim/' + SIM.c.id;
+      if (v.screen === 'outcome') return '#/acls/outcome';
+      return '#/acls';
+    }
+    function aclsFromRoute(p) {
+      if (p[1] === 'algo' && ALGOS[p[2]]) aclsView = { screen: 'algo', algo: p[2], node: ALGOS[p[2]].start, path: [], whole: false };
+      else if (p[1] === 'drill') { if (!drill) startDrill(); aclsView = { screen: 'drill' }; }
+      else if (p[1] === 'sim' && SIM && SIM.c.id === p[2] && !SIM.ended) aclsView = { screen: 'sim' };
+      else if (p[1] === 'outcome' && SIM && SIM.ended) aclsView = { screen: 'outcome' };
+      else aclsView = { screen: 'hub' };
     }
 
     function renderAlgo(host) {
@@ -713,146 +287,3 @@
       });
     }
 
-    // simulator UI
-    const TABS = [['cpr', 'CPR'], ['defib', 'Defib'], ['drugs', 'Drugs'], ['access', 'Access & airway'], ['assess', 'Assess'], ['after', 'After ROSC']];
-    let simTab = 'cpr';
-    function renderSimShell(host) {
-      const S = SIM;
-      host.innerHTML = `<div class="sim-wrap">
-        <div class="sim-monitor">
-          <div class="sim-mon-top"><span class="sim-title">${esc(S.scn.title)}</span><span class="sim-mode">${S.mode === 'guided' ? 'Guided' : S.mode === 'exam' ? 'Exam' : 'Standard'}</span></div>
-          <canvas class="sim-ecg" aria-label="ECG monitor"></canvas>
-          <div class="sim-vitals"></div>
-          <div class="sim-timers"></div>
-        </div>
-        <div class="sim-hint" ${S.mode === 'guided' ? '' : 'hidden'}></div>
-        <div class="sim-log" aria-live="polite"></div>
-        <div class="sim-tabs">${TABS.map(([k, l]) => `<button type="button" class="sr-tab ${simTab === k ? 'active' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>
-        <div class="sim-actions"></div>
-        <div class="set-row sim-foot">${S.mode !== 'exam' ? '<button class="btn" type="button" data-sim-pause="1">Pause</button>' : ''}<button class="btn" type="button" data-skip="1">Skip to rhythm check (2 min)</button><button class="btn btn-danger" type="button" data-end="1">End & debrief</button></div>
-      </div>`;
-      host.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { simTab = b.dataset.tab; host.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('active', x === b)); renderSimUI(); });
-      host.querySelector('[data-end]').onclick = () => act('end');
-      host.querySelector('[data-skip]').onclick = () => skipCycle();
-      const pz = host.querySelector('[data-sim-pause]'); if (pz) pz.onclick = (e) => { SIM.running = !SIM.running; e.currentTarget.textContent = SIM.running ? 'Pause' : 'Resume'; };
-      renderSimUI(); startSimLoop();
-    }
-    function skipCycle() {
-      const S = SIM; if (!S || S.ended) return;
-      if (!S.cpr && S.arrest) { simLog('Start compressions before skipping ahead.', 'warn'); renderSimUI(); return; }
-      const target = S.cycleStart !== null ? S.cycleStart + 120 : S.t + 60;
-      while (S.t < target && !S.ended) simStep(1);
-      simLog('… ' + (S.arrest ? '2 minutes of CPR completed.' : 'time passes.'));
-      renderSimUI();
-    }
-    function btn(a, label, cls, arg) { return `<button class="btn sim-btn ${cls || ''}" type="button" data-act="${a}"${arg !== undefined ? ` data-arg="${arg}"` : ''}>${label}</button>`; }
-    function renderSimUI() {
-      const S = SIM, host = document.getElementById('aclsRoot');
-      if (!S || !host || !host.querySelector('.sim-wrap')) return;
-      const c = S.scn;
-      const v = host.querySelector('.sim-vitals');
-      const map = S.sbp ? Math.round((S.sbp + 2 * S.dbp) / 3) : null;
-      v.innerHTML = `<div class="vt vt-hr"><span>HR</span><b>${S.arrest ? (S.cpr ? '---' : '--') : S.hr}</b></div>
-        <div class="vt vt-bp"><span>BP</span><b>${S.sbp ? S.sbp + '/' + S.dbp : '--/--'}</b><i>${map ? '(' + map + ')' : ''}</i></div>
-        <div class="vt vt-spo2"><span>SpO₂</span><b>${S.spo2 ? S.spo2 + '%' : '--'}</b></div>
-        <div class="vt vt-co2"><span>ETCO₂</span><b>${S.capno || !S.arrest ? (S.etco2 || '--') : '--'}</b></div>`;
-      const cyc = S.cycleStart !== null ? S.t - S.cycleStart : null, lastEpi = S.epiTimes[S.epiTimes.length - 1];
-      host.querySelector('.sim-timers').innerHTML = `<span>${S.arrestAt !== null && S.roscAt === null ? 'Arrest ' + fmt(S.t - S.arrestAt) : 'Time ' + fmt(S.t)}</span>
-        ${S.arrest ? `<span class="${cyc !== null && cyc >= 115 ? 'due' : ''}">CPR cycle ${cyc !== null ? fmt(cyc) + ' / 2:00' : 'paused'}</span>` : ''}
-        ${S.arrest && lastEpi !== undefined ? `<span class="${S.t - lastEpi > 180 ? 'due' : ''}">Epi ${fmt(S.t - lastEpi)} ago</span>` : ''}
-        <span>Shocks ${S.shocks}</span>${S.pads ? `<span class="${S.charged ? 'due' : ''}">${S.energy} J${S.sync ? ' SYNC' : ''}${S.charged ? ' · CHARGED' : ''}</span>` : '<span>Pads off</span>'}
-        ${S.cpr ? '<span class="cpr-on">CPR ●</span>' : ''}`;
-      const hint = host.querySelector('.sim-hint'); if (hint && S.mode === 'guided') hint.innerHTML = '<b>Next:</b> ' + esc(nextHint(S));
-      const lg = host.querySelector('.sim-log');
-      lg.innerHTML = S.log.slice(-5).reverse().map(l => `<div class="log-${l.kind}"><span class="muted">${fmt(l.t)}</span> ${esc(l.msg)}</div>`).join('');
-      const A = host.querySelector('.sim-actions');
-      const pulseLike = !S.arrest;
-      let h = '';
-      if (simTab === 'cpr') h = btn('cpr', S.cpr ? '⏸ Pause compressions' : '▶ Start compressions', S.cpr ? '' : 'btn-primary') + btn('check', 'Rhythm check') + btn('pulse', 'Check pulse') + (c.pregnant ? btn('lud', 'Left uterine displacement') + btn('delivery', 'Resuscitative delivery') : '');
-      if (simTab === 'defib') h = (S.pads ? '' : btn('pads', 'Attach pads', 'btn-primary')) + `<div class="sim-energy">${[120, 150, 200, 360].map(j => `<button type="button" class="sr-tab ${S.energy === j ? 'active' : ''}" data-act="energy" data-arg="${j}">${j} J</button>`).join('')}</div>`
-        + btn('sync', S.sync ? 'Sync: ON' : 'Sync: OFF', S.sync ? 'btn-warn' : '') + btn('charge', 'Charge') + btn('shock', '⚡ Shock', 'btn-danger') + btn('sedate', 'Sedate (before cardioversion)')
-        + `<div class="sim-sub">Transcutaneous pacing</div>` + [40, 70, 90].map(mA => btn('tcp', 'Pace 70/min · ' + mA + ' mA', '', mA)).join('');
-      if (simTab === 'drugs') h = (S.arrest ? btn('epi', 'Epinephrine 1 mg') + btn('amio', 'Amiodarone ' + (S.antiDoses ? '150' : '300') + ' mg') + btn('lido', 'Lidocaine') : btn('atropine', 'Atropine 1 mg') + btn('adenosine', 'Adenosine ' + (S.adenosine ? '12' : '6') + ' mg') + btn('amio', 'Amiodarone 150 mg / 10 min') + btn('procain', 'Procainamide') + btn('ccb', 'Diltiazem / verapamil') + btn('bb', 'IV β-blocker') + btn('dopa', 'Dopamine infusion') + btn('epiinf', 'Epinephrine infusion'))
-        + `<div class="sim-sub">Specific</div>` + btn('mag', 'Magnesium') + btn('calcium', 'Calcium') + btn('bicarb', 'Sodium bicarbonate') + btn('insulin', 'Insulin + glucose') + btn('blood', 'Blood / fluids') + btn('naloxone', 'Naloxone') + (c.pregnant ? btn('stopmag', 'Stop magnesium infusion') : '') + (S.arrest ? '' : btn('epi', 'Epinephrine 1 mg IV push'));
-      if (simTab === 'access') h = btn('iv', S.access === 'iv' ? 'IV ✓' : S.accessPending && S.accessPending.type === 'iv' ? 'IV…' : 'IV access') + btn('io', S.access === 'io' ? 'IO ✓' : 'IO access') + btn('airway', S.airway === 'advanced' ? 'Advanced airway ✓' : 'Advanced airway + capnography') + (pulseLike && S.rhythm === 'svt' ? btn('vagal', 'Vagal manoeuvre (modified Valsalva)') : '') + btn('tvp', 'Call cardiology / transvenous pacing');
-      if (simTab === 'assess') h = btn('labs', 'Blood gas & K⁺') + btn('pocus', 'Point-of-care ultrasound') + btn('ecg12', '12-lead ECG') + btn('pulse', 'Check pulse');
-      if (simTab === 'after') h = (S.rhythm === 'rosc' ? '' : '<p class="muted">Available once there is ROSC.</p>') + btn('o2', 'Titrate O₂ to SpO₂ 90–98%') + btn('vent', 'Ventilate to PCO₂ 35–45') + btn('pressor', 'Vasopressor / fluids: MAP ≥ 65') + btn('ecg12', '12-lead ECG') + btn('cath', 'Emergency angiography') + btn('ttm', 'Temperature control 32–37.5 °C') + (c.post && c.post.dialysis ? btn('dialysis', 'Urgent dialysis') : '');
-      A.innerHTML = h;
-      A.querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b.dataset.act, b.dataset.arg !== undefined ? +b.dataset.arg : undefined));
-    }
-    // live monitor: sweeps the current rhythm; CPR shakes the trace; timer advances the patient
-    let simLast = 0, simAcc = 0, simUiAcc = 0;
-    function startSimLoop() {
-      stopSimLoop(); simLast = performance.now();
-      const loop = (now) => {
-        const dt = Math.min(0.25, (now - simLast) / 1000); simLast = now;
-        if (SIM && SIM.running && !SIM.ended) {
-          simAcc += dt; simUiAcc += dt;
-          while (simAcc >= 1) { simAcc -= 1; simStep(1); if (SIM.endAt && SIM.t >= SIM.endAt) { endSim(); return; } }
-          if (simUiAcc >= 0.5) { simUiAcc = 0; renderSimUI(); }
-          SIM.sampleClock += dt * 250;
-        }
-        drawMonitor();
-        simRaf = requestAnimationFrame(loop);
-      };
-      simRaf = requestAnimationFrame(loop);
-    }
-    function stopSimLoop() { if (simRaf) cancelAnimationFrame(simRaf); simRaf = 0; }
-    function drawMonitor() {
-      const S = SIM, cv = document.querySelector('.sim-ecg');
-      if (!S || !cv) return;
-      const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
-      if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
-      const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      g.fillStyle = '#05080d'; g.fillRect(0, 0, w, h);
-      g.strokeStyle = 'rgba(60,140,90,.18)'; g.lineWidth = 1;
-      for (let x = 0; x < w; x += w / 25) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
-      const src = rhythmSamples(simDisplayRhythm(S)), N = src.length, secs = 5, span = secs * 250, now = Math.floor(S.sampleClock);
-      const pace = S.rhythm === 'brady' && S.tcp.on;
-      g.strokeStyle = '#38e07b'; g.lineWidth = 1.8; g.beginPath();
-      const mid = h * 0.52, gain = h * 0.28;
-      for (let i = 0; i < span; i++) {
-        const k = now - span + i, x = i / span * w;
-        let y = src[((k % N) + N) % N];
-        if (S.cpr && S.arrest) y += 0.9 * Math.sin(2 * Math.PI * k / 250 * 1.85) * (0.75 + 0.25 * Math.sin(k * 0.003));
-        if (pace && (k % Math.round(250 * 60 / S.tcp.rate)) === 0) y += 1.6;
-        const py = mid - y * gain;
-        i ? g.lineTo(x, py) : g.moveTo(x, py);
-      }
-      g.stroke();
-      g.fillStyle = '#38e07b'; g.font = '600 12px system-ui'; g.fillText('II', 6, 14);
-      if (S.cpr && S.arrest) { g.fillStyle = '#facc15'; g.fillText('CPR artefact — pause to read the rhythm', 26, 14); }
-      if (S.sync && !S.arrest) { g.fillStyle = '#fbbf24'; g.fillText('SYNC', w - 46, 14); }
-    }
-
-    function renderDebrief(host) {
-      const S = SIM, c = S.scn, r = debrief(S);
-      aclsStore.best = aclsStore.best || {}; aclsStore.best[c.id] = Math.max(aclsStore.best[c.id] || 0, r.score); aclsSave();
-      host.innerHTML = `<div class="panel acls-debrief"><h2>Debrief · ${esc(c.title)}</h2>
-        <div class="deb-score ${r.score >= 80 ? 'ok' : r.score >= 60 ? 'mid' : 'low'}">${r.score}%</div>
-        <p class="muted">${S.roscAt !== null ? 'ROSC at ' + fmt(S.roscAt - (S.arrestAt || 0)) + ' of arrest.' : S.arrestAt !== null ? 'No ROSC.' : ''} ${S.mode === 'exam' ? 'Exam mode.' : ''}</p>
-        <h3>Checklist</h3><ul class="deb-list">${r.items.map(i => `<li class="${i.ok ? 'ok' : 'bad'}">${i.ok ? '✓' : '✗'} ${esc(i.text)}</li>`).join('') || '<li class="muted">—</li>'}</ul>
-        ${S.errors.length ? `<h3>Errors</h3><ul class="deb-list">${S.errors.map(e => `<li class="bad"><span class="muted">${fmt(e.t)}</span> ${esc(e.msg)}</li>`).join('')}</ul>` : ''}
-        <h3>Key learning</h3><ul class="deb-list">${c.learn.map(l => `<li>${esc(l)}</li>`).join('')}</ul>
-        <details><summary>Full timeline</summary><ul class="deb-time">${S.log.map(l => `<li class="log-${l.kind}"><span class="muted">${fmt(l.t)}</span> ${esc(l.msg)}</li>`).join('')}</ul></details>
-        <div class="set-row"><button class="btn btn-primary" type="button" data-retry="${S.mode}">Try again</button>${S.mode !== 'exam' ? '<button class="btn" type="button" data-retry="exam">Try in exam mode</button>' : ''}<button class="btn" type="button" data-hub="1">ACLS home</button></div></div>`;
-      host.querySelectorAll('[data-retry]').forEach(b => b.onclick = () => { newSim(c, b.dataset.retry); aclsGo({ screen: 'sim' }, '#/acls/sim/' + c.id, true); });
-      host.querySelector('[data-hub]').onclick = () => aclsGo({ screen: 'hub' }, '#/acls', true);
-    }
-
-    // routes: #/acls, #/acls/algo/<id>, #/acls/drill, #/acls/sim/<id>, #/acls/debrief
-    function aclsRoute() {
-      const v = aclsView;
-      if (v.screen === 'algo') return '#/acls/algo/' + v.algo;
-      if (v.screen === 'drill') return '#/acls/drill';
-      if (v.screen === 'sim' && SIM) return '#/acls/sim/' + SIM.scn.id;
-      if (v.screen === 'debrief') return '#/acls/debrief';
-      return '#/acls';
-    }
-    function aclsFromRoute(p) {
-      if (p[1] === 'algo' && ALGOS[p[2]]) aclsView = { screen: 'algo', algo: p[2], node: ALGOS[p[2]].start, path: [], whole: false };
-      else if (p[1] === 'drill') { if (!drill) startDrill(); aclsView = { screen: 'drill' }; }
-      else if (p[1] === 'sim' && SIM && SIM.scn.id === p[2] && !SIM.ended) aclsView = { screen: 'sim' };
-      else if (p[1] === 'debrief' && SIM) aclsView = { screen: 'debrief' };
-      else aclsView = { screen: 'hub' };
-    }

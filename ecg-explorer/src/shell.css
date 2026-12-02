@@ -340,3 +340,14 @@
       .rx-viewer.reading:not(.unpinned) .sr-tabs { position: sticky; z-index: 39; background: var(--bg-elev, var(--bg-card)); padding-top: 6px;
         top: calc(var(--topbar-h, 52px) + var(--subnav-h, 50px) + var(--pin-h, 0px)); }
     }
+
+    /* ===== v17 reading sheet: full screen on phones, scrolls on its own, page behind is locked ===== */
+    html.sheet-open, html.sheet-open body { overflow: hidden; }
+    .modal-card { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+    @media (max-width: 720px) {
+      #lessonModal { padding: 0; align-items: stretch; }
+      #lessonModal .modal-card { width: 100%; max-width: none; height: 100dvh; max-height: 100dvh; border-radius: 0; border: 0;
+        padding: calc(8px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom)); }
+      #lessonModal .modal-card .modal-head { padding-top: 6px; }
+      #lessonModal .search-modal-card { align-self: stretch; }
+    }

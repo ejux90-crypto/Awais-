@@ -7,6 +7,7 @@
       today: '<path d="M4 6h16M4 6v13a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V6M8 3v5M16 3v5M8 13l3 3 5-6"/>',
       learn: '<path d="M3 6l9-3 9 3-9 3-9-3zM6 8v5c0 2 3 4 6 4s6-2 6-4V8M21 6v6"/>',
       practice: '<path d="M2 12h4l2-6 4 13 3-9 2 2h5"/>',
+      acls: '<path d="M12 20.5s-7.5-4.6-9.6-9.4A5.2 5.2 0 0 1 12 5.6a5.2 5.2 0 0 1 9.6 5.5"/><path d="M16.5 12.5l-2.2 3.3h3.4l-2.2 3.4"/>',
       library: '<path d="M4 4h5v16H4zM10 4h4v16h-4zM15.5 5l3.8-1 3 15-3.8 1z"/>',
       studio: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M5 11h3l1.5-3 2 6 1.5-3h6M8 21h8M12 17v4"/>',
       settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'
@@ -16,12 +17,12 @@
       { id: 'today', label: 'Today', modes: ['today', 'session'] },
       { id: 'learn', label: 'Learn', modes: ['learn', 'review', 'cards'], subs: [['learn', 'Pathway'], ['review', 'Quick review'], ['cards', 'Flashcards']] },
       { id: 'practice', label: 'Practice', modes: ['cases', 'quiz'], subs: [['cases', 'Real ECGs'], ['quiz', 'Simulated quiz']] },
-      { id: 'library', label: 'Library', modes: ['notes', 'compare', 'tools'], subs: [['notes', 'LITFL notes'], ['compare', 'Compare'], ['tools', 'Bedside tools']] },
-      { id: 'studio', label: 'Simulator', modes: ['studio', 'acls'], subs: [['studio', 'Rhythms'], ['acls', 'ACLS']] }
+      { id: 'acls', label: 'ACLS', modes: ['acls'] },
+      { id: 'library', label: 'More', modes: ['notes', 'compare', 'tools', 'studio'], subs: [['notes', 'LITFL notes'], ['compare', 'Compare'], ['tools', 'Tools'], ['studio', 'Simulator']] }
     ];
     const NAV_OF = {};
     NAV.forEach(n => n.modes.forEach(m => { NAV_OF[m] = n; }));
-    const lastSub = { learn: 'learn', practice: 'cases', library: 'notes', studio: 'studio' };
+    const lastSub = { learn: 'learn', practice: 'cases', library: 'notes' };
 
     function renderNav() {
       const nav = document.getElementById('appNav');
@@ -44,6 +45,7 @@
       if (!n) return;
       if (id === 'practice' && appMode === 'cases') rxCurrent = null;
       if (id === 'learn' && appMode === 'review') reviewCur = null;
+      if (id === 'acls' && appMode === 'acls' && (!SIM || SIM.ended || aclsView.screen !== 'sim')) aclsView = { screen: 'hub' };
       switchMode(n.subs ? lastSub[id] : n.modes[0]);
       window.scrollTo(0, 0);
     }
@@ -132,6 +134,7 @@
     // removes that step again, so Back never has to be pressed twice
     const ovWas = {};
     function onOverlayChange() {
+      document.documentElement.classList.toggle('sheet-open', OV_ORDER.some(id => id !== 'drawer' && ovOpen(id)));
       for (const id of OV_ORDER) {
         const now = ovOpen(id);
         if (now === !!ovWas[id]) continue;
@@ -269,9 +272,11 @@
     selectRhythm = function (id) { _v9SelectRhythm(id); if (appMode === 'studio' && shellReady && /^#\/studio\//.test(location.hash)) setRoute('#/studio/' + id, true); };
     let shellReady = false;
     const _v9OpenNotes = openNotes;
-    openNotes = function (slug, fromLink) { _v9OpenNotes(slug, fromLink); setRoute('#/notes/' + slug, false, { ov: 'lessonModal' }); };
+    // a new page in the reading sheet always starts at its top (the sheet itself is what scrolls on phones)
+    const sheetTop = () => { const m = document.getElementById('lessonModal'), b = document.getElementById('lessonModalBody'); if (m) m.scrollTop = 0; if (b) b.scrollTop = 0; };
+    openNotes = function (slug, fromLink) { _v9OpenNotes(slug, fromLink); sheetTop(); setRoute('#/notes/' + slug, false, { ov: 'lessonModal' }); };
     const _v9OpenReader = openReader;
-    openReader = function (id) { _v9OpenReader(id); if (modalOpen()) setRoute('#/read/' + id, false, { ov: 'lessonModal' }); };
+    openReader = function (id) { _v9OpenReader(id); sheetTop(); if (modalOpen()) setRoute('#/read/' + id, false, { ov: 'lessonModal' }); };
     const _v9CloseReader = closeReader;
     closeReader = function () { _v9CloseReader(); };   // the overlay watcher removes the reader's history step
 
@@ -531,8 +536,8 @@
           <li>${svgIcon('today')}<div><strong>Today</strong> — your 15-minute daily session and anything due for review.</div></li>
           <li>${svgIcon('learn')}<div><strong>Learn</strong> — the pathway from the basics (paper, leads, axis) to expert patterns, one lesson at a time.</div></li>
           <li>${svgIcon('practice')}<div><strong>Practice</strong> — real ECGs to read and get marked on, plus a quiz on simulated strips.</div></li>
-          <li>${svgIcon('library')}<div><strong>Library</strong> — the full LITFL notes, side-by-side comparisons and bedside tools such as a QTc calculator.</div></li>
-          <li>${svgIcon('studio')}<div><strong>Simulator</strong> — live rhythms you can pause and measure, and <b>ACLS</b>: the 2025 algorithms, drills and full cardiac-arrest simulations.</div></li></ul>` },
+          <li>${svgIcon('acls')}<div><strong>ACLS</strong> — run a code: random cases with a live monitor, shocks, drugs and real endings, plus the 2025 algorithms and drills.</div></li>
+          <li>${svgIcon('library')}<div><strong>More</strong> — the full LITFL notes, comparisons, bedside tools (QTc…) and the rhythm simulator.</div></li></ul>` },
       { h: 'Good to know', b: `<ul class="wl-tips">
           <li><strong>‹ Back</strong> (top left) or swiping back always takes you one step back.</li>
           <li><strong>Search</strong> (top right) finds any topic, note or case.</li>

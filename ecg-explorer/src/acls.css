@@ -73,3 +73,36 @@
       .sim-ecg { height: 104px; }
       .sim-actions { grid-template-columns: 1fr 1fr; }
     }
+
+    /* ===== v17 ACLS simulator ===== */
+    .acls-test h2 { margin: 0 0 4px; font-size: 22px; }
+    .acls-testme { width: 100%; min-height: 56px; font-size: 18px; font-weight: 800; margin: 8px 0; }
+    .acls-mode { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .acls-modehelp { margin: 6px 0 0; font-size: 13px; }
+    .acls-progress { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: 13.5px; color: var(--text-muted); }
+    .acls-progress b { color: var(--text); }
+    .acls-group { border: 1px solid var(--border); border-radius: 12px; margin: 8px 0; background: var(--bg-card); }
+    .acls-group > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; padding: 12px; font-weight: 700; min-height: 44px; box-sizing: border-box; }
+    .acls-group > summary::-webkit-details-marker { display: none; }
+    .acls-group .acls-scn { padding: 0 10px 6px; }
+    .acls-case { display: flex; flex-direction: column; gap: 3px; text-align: left; cursor: pointer; color: var(--text); font: inherit; margin: 0; }
+    .acls-case-t { font-weight: 700; font-size: 15px; }
+    .acls-case-m { font-size: 12.5px; color: var(--text-muted); }
+    .acls-grouptest { margin: 2px 10px 12px; }
+    .sim-snd { background: none; border: 0; font-size: 16px; cursor: pointer; padding: 0 2px; }
+    .sim-mon-top { align-items: center; gap: 8px; }
+    .sim-decision { margin: 8px 0; padding: 10px 12px; border-radius: 12px; border: 2px solid #f59e0b; background: color-mix(in srgb, #f59e0b 10%, var(--bg-card)); }
+    .dec-who { font-size: 12px; font-weight: 700; color: #f59e0b; text-transform: uppercase; letter-spacing: .04em; }
+    .dec-q { font-size: 16px; font-weight: 700; margin: 4px 0 8px; line-height: 1.35; }
+    .dec-opts { display: grid; gap: 6px; }
+    .dec-opt { text-align: left; white-space: normal; line-height: 1.35; min-height: 46px; }
+    .sim-log .who { color: var(--primary); }
+    .log-good { color: #22c55e; }
+    .out-head { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 12px; margin-bottom: 10px; }
+    .out-head.out-ok { background: color-mix(in srgb, #22c55e 14%, transparent); } .out-head.out-mid { background: color-mix(in srgb, #f59e0b 14%, transparent); } .out-head.out-low { background: color-mix(in srgb, #ef4444 14%, transparent); }
+    .out-ico { font-size: 34px; }
+    .out-k { font-size: 20px; font-weight: 800; }
+    .out-t { font-size: 14.5px; line-height: 1.45; }
+    .deb-title { margin: 6px 0 2px; font-size: 18px; }
+    .deb-score .stars { font-size: 26px; color: #f59e0b; letter-spacing: 2px; }
+    .deb-actions .btn { min-height: 44px; }
