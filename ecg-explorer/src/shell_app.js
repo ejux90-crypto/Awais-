@@ -36,7 +36,7 @@
       if (cur && cur.subs) {
         sub.hidden = false;
         sub.innerHTML = cur.subs.map(([m, l]) => `<button class="sub-btn ${appMode === m ? 'active' : ''}" type="button" data-sub="${m}">${l}</button>`).join('');
-        sub.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { if (b.dataset.sub === 'cases') rxCurrent = null; if (b.dataset.sub === 'review') reviewCur = null; if (b.dataset.sub === 'cards') deck = null; if (b.dataset.sub === 'acls' && appMode === 'acls' && aclsView.screen !== 'sim') aclsView = { screen: 'hub' }; switchMode(b.dataset.sub); window.scrollTo(0, 0); });
+        sub.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { if (b.dataset.sub === 'cases') rxCurrent = null; if (b.dataset.sub === 'review') reviewCur = null; if (b.dataset.sub === 'cards') deck = null; lateral++; try { switchMode(b.dataset.sub); } finally { lateral--; } window.scrollTo(0, 0); });
       } else { sub.hidden = true; sub.innerHTML = ''; }
       const gear = document.getElementById('settingsBtn');
       if (gear) gear.classList.toggle('active', appMode === 'settings');
@@ -48,8 +48,23 @@
       if (id === 'library' && appMode === 'review') reviewCur = null;
       if (id === 'home' && appMode === 'atlas') atlasView = { screen: 'home' };
       if (id === 'acls' && appMode === 'acls' && (!SIM || SIM.ended || aclsView.screen !== 'sim')) aclsView = { screen: 'hub' };
-      switchMode(n.subs ? lastSub[id] : n.modes[0]);
-      window.scrollTo(0, 0);
+      // Home is the start: tapping it unwinds the whole history back to the first screen
+      if (id === 'home') {
+        atlasView = { screen: 'home' };
+        const i = hs().i || 0;
+        routeLock++; try { switchMode('atlas'); } finally { routeLock--; }
+        if (i > 0 && !backPending) { stepBack(i); setRoute('#/atlas', true); } else replaceEntry('#/atlas');
+        updateBack(); window.scrollTo(0, 0); return;
+      }
+      // other tabs are side-by-side destinations: switching replaces the current step instead of stacking one,
+      // so Back goes up within a tab (and from a tab's main screen, to Home) — not through every tab you visited
+      // a tab sits one step above Home: unwind to the first step (made Home), then the tab is pushed on top.
+      // Back from any tab's main screen therefore lands on Home, and Back from Home leaves the app.
+      const target = n.subs ? lastSub[id] : n.modes[0], i = hs().i || 0;
+      if (backPending) { homeBase = true; switchMode(target); }
+      else if (i > 0) { homeBase = true; stepBack(i); switchMode(target); }
+      else { if (location.hash !== '#/atlas') replaceEntry('#/atlas'); switchMode(target); }
+      updateBack(); window.scrollTo(0, 0);
     }
 
     // ---- Routing: every screen AND every overlay is one step of history ----
@@ -117,10 +132,16 @@
       backTimer = setTimeout(() => { if (backPending) { backPending = false; flushRoute(); updateBack(); } }, 1200);
       history.go(-n);
     }
-    function flushRoute() { const q = queuedRoute; queuedRoute = null; if (q) setRoute(q[0], q[1], q[2]); }
+    let homeBase = false;   // set by a tab switch: once history is back at the first step, that step becomes Home
+    function flushRoute() {
+      if (homeBase) { homeBase = false; if (location.hash !== '#/atlas') replaceEntry('#/atlas'); }
+      const q = queuedRoute; queuedRoute = null; if (q) setRoute(q[0], q[1], q[2]);
+    }
 
+    let lateral = 0;   // > 0 while switching tabs / sub-tabs: those replace the current history step
     function setRoute(r, replace, extra) {
       if (routeLock) return;
+      if (lateral) replace = true;
       if (backPending) { queuedRoute = [r, replace, extra]; return; }
       const st = hs();
       // the entry on top belongs to an overlay that has just been closed: the new screen takes its place

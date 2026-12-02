@@ -159,7 +159,7 @@
       if (aclsView.screen !== 'sim') stopSimLoop();
       if (aclsView.screen === 'algo') return renderAlgo(host);
       if (aclsView.screen === 'drill') return renderDrill(host);
-      if (aclsView.screen === 'sim' && SIM && !SIM.ended) return renderSim(host);
+      if (aclsView.screen === 'sim' && SIM) return renderSim(host);
       if (aclsView.screen === 'outcome' && SIM && SIM.ended) return renderOutcome(host);
       renderHub(host);
     }
@@ -171,10 +171,10 @@
       host.innerHTML = `
         <div class="panel acls-test">
           <h2>ACLS</h2>
-          <p class="muted">Run a code. A random patient, a live monitor, a team waiting for your decisions — shock, drugs, airway, causes — and a real ending: ROSC and ICU, or death.</p>
+          <p class="muted">Run a code: a random patient, a live monitor and a team of four. You shock, give drugs, secure the airway and order tests — glucose, a blood gas with electrolytes, ultrasound — and the results come back after a realistic delay. The clock pauses whenever the team asks you something, and every case ends on screen: ROSC and ICU, stabilised, or death.</p>
           <button class="btn btn-primary acls-testme" type="button" data-test="1">🎲 Test me — random case</button>
           <div class="acls-mode"><span class="muted">Mode</span>${modeBtn('guided', 'Guided')}${modeBtn('standard', 'Standard')}${modeBtn('exam', 'Exam')}</div>
-          <p class="muted acls-modehelp">${mode === 'guided' ? 'Guided: the next step is shown and rhythms are named for you.' : mode === 'exam' ? 'Exam: no hints, no pause — like the real thing.' : 'Standard: no hints; you name the rhythm at each check.'}</p>
+          <p class="muted acls-modehelp">${mode === 'guided' ? 'Guided: the next step is shown and rhythms are named for you.' : mode === 'exam' ? 'Exam: no hints and no pause button — like the real thing.' : 'Standard: no hints; you name the rhythm at each check.'}</p>
           <div class="acls-progress"><span><b>${played}</b> / ${ACLS_CASES.length} cases played</span><span><b>${seen}</b> / ${endings} endings seen</span>${dr.seen ? `<span>Drill ${Math.round(100 * dr.ok / dr.seen)}%</span>` : ''}</div>
         </div>
         <h3 class="acls-h">Case library</h3>
@@ -207,7 +207,7 @@
     function aclsFromRoute(p) {
       if (p[1] === 'algo' && ALGOS[p[2]]) aclsView = { screen: 'algo', algo: p[2], node: ALGOS[p[2]].start, path: [], whole: false };
       else if (p[1] === 'drill') { if (!drill) startDrill(); aclsView = { screen: 'drill' }; }
-      else if (p[1] === 'sim' && SIM && SIM.c.id === p[2] && !SIM.ended) aclsView = { screen: 'sim' };
+      else if (p[1] === 'sim' && SIM && SIM.c.id === p[2]) aclsView = { screen: 'sim' };
       else if (p[1] === 'outcome' && SIM && SIM.ended) aclsView = { screen: 'outcome' };
       else aclsView = { screen: 'hub' };
     }

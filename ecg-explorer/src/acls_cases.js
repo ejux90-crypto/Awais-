@@ -1,5 +1,5 @@
     // =========================================================================
-    // v17 ACLS ACLS_CASES — 28 cases, 70 variants. Each variant keeps the opening but changes how the
+    // v17 ACLS ACLS_CASES — 28 cases, 71 variants. Each variant keeps the opening but changes how the
     // patient responds and how it can end. Clinical content: docs/acls_2025_verified.md.
     // groups: shock (VF/pVT), nonshock (asystole/PEA), special (causes & special circumstances),
     //         brady, tachy, post (after ROSC)
@@ -169,6 +169,7 @@
         stable: { ok: (S) => S.done.naloxoneWorked, text: 'Breathing 14/min, talking. Observed on the ward for recurrent sedation (naloxone can wear off); referred to the addiction team.' },
         hooks: { proc: (S, name) => { if (name !== 'naloxone') return false; if (!S.access) { err('No access — (naloxone can also go IM/intranasal, but here use IV/IO)', 2); return true; } S.drugs.push({ n: 'naloxone', t: S.t }); if (S.phase === 'arrest') { say('Naloxone given without interrupting CPR (may be reasonable in arrest, 2025).', 'info', 'hina'); return true; } if (S.done.o2) { S.done.naloxoneWorked = true; say('Naloxone: he starts breathing 14/min and opens his eyes.', 'good', 'hina'); good('Ventilated and gave naloxone'); } else say('Naloxone given — it takes a minute to work; he still isn\'t breathing. Ventilate!', 'warn', 'ali'); return true; } },
         events: [{ id: 'e_cpr', who: 'sara', when: (S) => S.t > 5 && S.phase === 'pre', q: 'Should I start compressions?', opts: [['No — he has a pulse; ventilate with a bag-mask and give naloxone', 1, 'Respiratory arrest with a pulse: ventilation + naloxone (class 1).'], ['Yes, start CPR', 0, 'He has a pulse.']] }],
+        check: (S) => [[S.done.glucose || S.done.gas, 'Checked the glucose in an unresponsive patient', 'Check a bedside glucose in every unresponsive patient', 3]],
         learn: ['Opioid respiratory arrest with a pulse: ventilate + naloxone', 'In cardiac arrest: standard CPR first; naloxone only if it doesn\'t interrupt CPR', 'Observe after naloxone — it can wear off before the opioid does'] },
 
       { id: 'tca', group: 'special', lvl: 3, title: 'Overdose with a wide QRS', algos: ['tachy', 'causes', 'arrest'], kg: 60,
@@ -335,6 +336,8 @@
         story: 'ED: 61-year-old man had a VF arrest; ROSC after 12 minutes and 3 shocks. He has a supraglottic airway and an IV line.',
         start: { phase: 'rosc', rhythm: 'rosc', airway: 'sga', access: 'iv', pads: true, viab: 0.7, arrestMins: 12, vit: { hr: 112, sbp: 80, dbp: 46, spo2: 100, rr: 12 } }, display: { rosc: 'sinus_tach' },
         post: { ecg: 'ST elevation V2–V5.', dispo: DISPO_STEMI },
-        variants: [{ id: 'stemi', w: 3, label: 'anterior STEMI after ROSC', comatose: true }, { id: 'hypo', w: 2, label: 'hypotension that re-arrests if untreated', comatose: true, roscSbp: 70, rearrestRhythm: 'vf', shock: { base: 0.7 } }],
+        variants: [{ id: 'stemi', w: 3, label: 'anterior STEMI after ROSC', comatose: true }, { id: 'hypo', w: 2, label: 'hypotension that re-arrests if untreated', comatose: true, roscSbp: 70, rearrestRhythm: 'vf', shock: { base: 0.7 } },
+          { id: 'hypogly', w: 2, label: 'a low glucose found on the post-ROSC gas (insulin-treated diabetic)', comatose: true, labs: { glu: 2.3, k: 3.3 } }],
+        clues: { history: (S) => S.v.id === 'hypogly' ? 'Type 1 diabetes on insulin; skipped breakfast this morning. Collapsed in the waiting room.' : 'Collapsed at home while gardening; no known diabetes.', exam: 'Comatose, pupils equal and reactive, chest clear, no bleeding.' },
         learn: ['Airway: secure it and confirm with waveform capnography', 'SpO₂ 90–98%, PaCO₂ 35–45, MAP ≥ 65', 'ST elevation → emergency angiography', 'Not following commands → temperature control 32–37.5 °C ≥ 36 h; prognosis no earlier than 72 h'] }
     ];
