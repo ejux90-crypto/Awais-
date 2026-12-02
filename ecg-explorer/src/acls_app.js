@@ -171,10 +171,10 @@
       host.innerHTML = `
         <div class="panel acls-test">
           <h2>ACLS</h2>
-          <p class="muted">Run a code: a random patient, a live monitor and a team of four. You shock, give drugs, secure the airway and order tests — glucose, a blood gas with electrolytes, ultrasound — and the results come back after a realistic delay. The clock pauses whenever the team asks you something, and every case ends on screen: ROSC and ICU, stabilised, or death.</p>
+          <p class="muted">Run a code: a random patient, a live monitor and a team of four. Name the rhythm, decide shock or not, give the drugs, check the BSR and a blood gas, fix the cause, and hand over. The clock pauses whenever the team asks you something, and every case ends on screen.</p>
           <button class="btn btn-primary acls-testme" type="button" data-test="1">🎲 Test me — random case</button>
-          <div class="acls-mode"><span class="muted">Mode</span>${modeBtn('guided', 'Guided')}${modeBtn('standard', 'Standard')}${modeBtn('exam', 'Exam')}</div>
-          <p class="muted acls-modehelp">${mode === 'guided' ? 'Guided: the next step is shown and rhythms are named for you.' : mode === 'exam' ? 'Exam: no hints and no pause button — like the real thing.' : 'Standard: no hints; you name the rhythm at each check.'}</p>
+          <div class="acls-mode"><span class="muted">Level</span>${modeBtn('guided', 'Guided')}${modeBtn('standard', 'Core')}${modeBtn('exam', 'Advanced')}</div>
+          <p class="muted acls-modehelp">${mode === 'guided' ? 'Guided: the next step is shown and the rhythms are named for you.' : mode === 'exam' ? 'Advanced: every option — IV/IO access, airway choices, more drugs and the specialist cases (pregnancy, toxicology, tracheostomy).' : 'Core: the initial ACLS a medicine resident runs — recognise the rhythm, shock or not, drugs, BSR and a blood gas with electrolytes. The IV is already in.'}</p>
           <div class="acls-progress"><span><b>${played}</b> / ${ACLS_CASES.length} cases played</span><span><b>${seen}</b> / ${endings} endings seen</span>${dr.seen ? `<span>Drill ${Math.round(100 * dr.ok / dr.seen)}%</span>` : ''}</div>
         </div>
         <h3 class="acls-h">Case library</h3>
@@ -182,7 +182,7 @@
         ${GROUPS.map(([g, label]) => { const cs = ACLS_CASES.filter(c => c.group === g); return `<details class="acls-group" ${g === 'shock' ? 'open' : ''}><summary><span>${esc(label)}</span><span class="muted">${cs.filter(c => st[c.id]).length}/${cs.length}</span></summary>
           <div class="acls-scn">${cs.map(c => { const r = st[c.id]; const nv = (c.variants || []).length; return `<button type="button" class="panel acls-case" data-case="${c.id}">
             <span class="acls-case-t">${esc(c.title)}</span>
-            <span class="acls-case-m">${'●'.repeat(c.lvl)}${'○'.repeat(3 - c.lvl)} · ${nv} ending${nv > 1 ? 's' : ''}${r ? ` · seen ${r.seen.length}/${nv} · best ${r.best}%` : ''}</span></button>`; }).join('')}</div>
+            <span class="acls-case-m">${c.adv ? '<b class="acls-adv">Advanced</b> · ' : ''}${'●'.repeat(c.lvl)}${'○'.repeat(3 - c.lvl)} · ${nv} ending${nv > 1 ? 's' : ''}${r ? ` · seen ${r.seen.length}/${nv} · best ${r.best}%` : ''}</span></button>`; }).join('')}</div>
           <button class="btn acls-grouptest" type="button" data-gtest="${g}">🎲 Random ${esc(label.split(' —')[0].split(' &')[0].toLowerCase())} case</button></details>`; }).join('')}
         <h3 class="acls-h">Algorithms (2025 AHA)</h3>
         <div class="acls-grid">${ALGO_ORDER.map(k => `<button class="panel acls-card" type="button" data-algo="${k}"><strong>${esc(ALGOS[k].name)}</strong><span class="muted">${k === 'arrest' ? 'VF/pVT and asystole/PEA' : k === 'brady' ? 'Atropine, pacing, infusions' : k === 'tachy' ? 'Stable vs unstable, narrow vs wide' : k === 'post' ? 'The post-arrest bundle' : k === 'preg' ? 'Uterine displacement, delivery' : 'H’s and T’s'}</span></button>`).join('')}</div>

@@ -1,10 +1,10 @@
-// ECG Atlas service worker (generated into sw.js by build.py; 188ec08052 is replaced).
+// ECG Atlas service worker (generated into sw.js by build.py; 0e61fae431 is replaced).
 // - App shell (index.html, manifest, icons): cache-first, so the app opens instantly even on a slow network;
 //   it is refreshed in the background, and a new version arrives as a new service worker (the page offers Reload).
 // - ECG images (ecgs/...): cache-first; cached the first time they are viewed, or all at once from
 //   the in-app "Save for offline" button (which fetches offline.json and caches every listed file).
 // - Anything else (e.g. litfl.com images not bundled): straight to the network.
-const VERSION = '188ec08052';
+const VERSION = '0e61fae431';
 const SHELL = 'ecg-shell-' + VERSION;
 const IMAGES = 'ecg-images-v1';  // kept across app updates: image file names are content-stable
 const SHELL_FILES = ['./', './index.html', './manifest.webmanifest', './offline.json',

@@ -30,6 +30,7 @@
       if (!nav) return;
       // a real ECG inside the daily session still belongs to Today (no Practice tab, no sub-tabs)
       const cur = NAV_OF[appMode];
+      if (cur) setTimeout(() => { try { if (localStorage.getItem('ecgStudio.welcome.v1') && !document.querySelector('#welcomeModal.open')) tabTip(cur.id); } catch (e) {} }, 400);
       nav.innerHTML = NAV.map(n => `<button class="app-nav-btn ${cur && cur.id === n.id ? 'active' : ''}" type="button" data-nav="${n.id}" aria-label="${n.label}" ${cur && cur.id === n.id ? 'aria-current="page"' : ''}>${svgIcon(n.id)}<span>${n.label}</span></button>`).join('');
       nav.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => goNav(b.dataset.nav));
       const sub = document.getElementById('subNav');
@@ -564,26 +565,9 @@
     }
 
     // =========================================================================
-    // v14 FIRST-TIME WELCOME — three short screens; Back or ✕ closes; Settings can show it again
+    // v21 FIRST-TIME WELCOME — one question with four answers; Back or ✕ closes; Settings can show it again
     // =========================================================================
     const WELCOME_KEY = 'ecgStudio.welcome.v1';
-    const WELCOME = [
-      { h: 'Welcome to ECG Atlas', b: `<p>Look up any ECG pattern in seconds, learn to read ECGs properly, practise on hundreds of real ECGs, and run cardiac-arrest simulations.</p>
-          <p class="muted">Made for doctors in training. It works offline once installed. It is a learning tool, not for clinical decisions.</p>` },
-      { h: 'Five tabs at the bottom', b: `<ul class="wl-tabs">
-          <li>${svgIcon('home')}<div><strong>Home</strong> — the ECG Atlas: criteria, look-alikes and a real example for 52 common patterns (LBBB, STEMI equivalents, LVH…).</div></li>
-          <li>${svgIcon('learn')}<div><strong>Learn</strong> — the course from the basics to expert patterns, flashcards, and the live rhythm simulator.</div></li>
-          <li>${svgIcon('practice')}<div><strong>Practice</strong> — your 15-minute daily session, real ECGs to read and get marked on, and the simulated-strip quiz.</div></li>
-          <li>${svgIcon('acls')}<div><strong>ACLS</strong> — run a code: random cases with a live monitor, shocks, drugs and real endings, plus the 2025 algorithms and drills.</div></li>
-          <li>${svgIcon('library')}<div><strong>More</strong> — the full LITFL notes, quick review, side-by-side comparisons and bedside tools (QTc…).</div></li></ul>` },
-      { h: 'Good to know', b: `<ul class="wl-tips">
-          <li><strong>‹ Back</strong> (top left) or swiping back always takes you one step back.</li>
-          <li><strong>Search</strong> (top right) finds any topic, note or case.</li>
-          <li>When you read a real ECG: <strong>look, tap what you see, then Check</strong> — you get marked and shown where to look.</li>
-          <li>Your progress stays <strong>on this phone</strong>. Back it up in Settings ⚙ before changing phones.</li>
-          <li>Add it to your home screen and save the ECGs for offline use in Settings ⚙.</li></ul>` }
-    ];
-    let wlStep = 0;
     function showWelcome() {
       let m = document.getElementById('welcomeModal');
       if (!m) {
@@ -595,21 +579,36 @@
         OV_ORDER.unshift('welcomeModal');
         ovObserver.observe(m, { attributes: true, attributeFilter: ['class'] });
       }
-      wlStep = 0; drawWelcome(); m.classList.add('open');
+      drawWelcome(); m.classList.add('open');
     }
     function closeWelcome() {
       try { localStorage.setItem(WELCOME_KEY, '1'); } catch (e) {}
       const m = document.getElementById('welcomeModal'); if (m) m.classList.remove('open');
     }
+    // v21: one screen, one question — "What do you want right now?" — then straight there
+    const WL_CHOICES = [['home', 'Look up a pattern', 'Criteria for LBBB, STEMI equivalents, blocks, LVH… in seconds'], ['learn', 'Learn ECGs from the start', 'Short lessons, from the paper and leads up'],
+      ['practice', 'Practise reading ECGs', 'Real ECGs and quizzes, marked for you'], ['acls', 'Run an ACLS code', 'Cardiac-arrest simulations: shock or not, drugs, electrolytes']];
     function drawWelcome() {
-      const card = document.querySelector('#welcomeModal .welcome-card'), w = WELCOME[wlStep], last = wlStep === WELCOME.length - 1;
-      card.innerHTML = `<div class="modal-head"><span class="muted">${wlStep + 1} of ${WELCOME.length}</span><button class="btn" type="button" data-wl="skip">${last ? '✕ Close' : 'Skip'}</button></div>
-        <h2 class="wl-title">${w.h}</h2><div class="wl-body">${w.b}</div>
-        <div class="wl-dots">${WELCOME.map((_, k) => `<i class="${k === wlStep ? 'on' : ''}"></i>`).join('')}</div>
-        <div class="wl-nav">${wlStep ? '<button class="btn" type="button" data-wl="prev">← Back</button>' : '<span></span>'}<button class="btn btn-primary" type="button" data-wl="next">${last ? 'Start learning →' : 'Next →'}</button></div>`;
+      const card = document.querySelector('#welcomeModal .welcome-card');
+      card.innerHTML = `<div class="modal-head"><span class="muted">ECG Atlas</span><button class="btn" type="button" data-wl="skip">✕</button></div>
+        <h2 class="wl-title">What do you want right now?</h2>
+        <div class="wl-choose">${WL_CHOICES.map(([id, t, d]) => `<button class="panel wl-pick" type="button" data-wlgo="${id}">${svgIcon(id)}<span><strong>${t}</strong><span class="muted">${d}</span></span></button>`).join('')}</div>
+        <p class="muted wl-note">You can switch any time with the tabs at the bottom. A learning tool — not for clinical decisions.</p>`;
       card.querySelector('[data-wl="skip"]').onclick = closeWelcome;
-      card.querySelector('[data-wl="next"]').onclick = () => { if (last) { closeWelcome(); } else { wlStep++; drawWelcome(); } };
-      const pv = card.querySelector('[data-wl="prev"]'); if (pv) pv.onclick = () => { wlStep--; drawWelcome(); };
+      card.querySelectorAll('[data-wlgo]').forEach(b => b.onclick = () => { closeWelcome(); setTimeout(() => goNav(b.dataset.wlgo), 60); });
+    }
+    // a one-line tip the first time each tab is opened
+    const TAB_TIPS = { home: 'Search, or tap a pattern for its criteria, look-alikes and a real ECG.', learn: 'Tap Continue — each lesson takes a few minutes.',
+      practice: 'Daily is a 15-minute mix. Real ECGs: look, tap what you see, then Check.', acls: 'Tap Test me for a random code. New to ACLS? Choose Guided first.', library: 'Notes, quick review, side-by-side comparisons and bedside tools.' };
+    function tabTip(id) {
+      let seen = {}; try { seen = JSON.parse(localStorage.getItem('ecgStudio.tips') || '{}'); } catch (e) {}
+      if (!TAB_TIPS[id] || seen[id]) return;
+      seen[id] = 1; try { localStorage.setItem('ecgStudio.tips', JSON.stringify(seen)); } catch (e) {}
+      const old = document.getElementById('tabTip'); if (old) old.remove();
+      const t = document.createElement('div'); t.id = 'tabTip'; t.className = 'upd-toast tab-tip';
+      t.innerHTML = `<span>💡 ${TAB_TIPS[id]}</span><button class="btn" type="button" aria-label="Close tip">OK</button>`;
+      document.body.appendChild(t);
+      const bye = () => t.remove(); t.querySelector('button').onclick = bye; setTimeout(bye, 9000);
     }
     // Settings: show it again
     const _v14RenderSettings = renderSettings;
@@ -626,7 +625,7 @@
         });
       }
       if (host && !host.querySelector('#wlAgain')) {
-        host.insertAdjacentHTML('beforeend', '<div class="panel set-card"><h3>Getting started</h3><p class="muted">A three-screen tour of the app and its five tabs.</p><button class="btn" type="button" id="wlAgain">Show the welcome again</button></div>');
+        host.insertAdjacentHTML('beforeend', '<div class="panel set-card"><h3>Getting started</h3><p class="muted">The first-launch question: what do you want right now?</p><button class="btn" type="button" id="wlAgain">Show it again</button></div>');
         document.getElementById('wlAgain').onclick = showWelcome;
       }
     };

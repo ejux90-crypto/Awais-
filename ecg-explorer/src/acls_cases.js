@@ -105,10 +105,10 @@
         story: '68-year-old woman, 2 hours after PCI (a difficult wire). She becomes breathless, then unresponsive. Narrow rhythm at 110, no pulse.',
         start: { phase: 'arrest', rhythm: 'pea', access: 'iv' }, display: { pea: 'sinus_tach', rosc: 'sinus_tach' },
         cause: { name: 'cardiac tamponade', fix: true },
-        clues: { exam: 'Distended neck veins; quiet heart sounds (hard to judge during CPR).', history: 'PCI today; the operator mentioned possible wire perforation.', pocus: 'Large pericardial effusion with right ventricular diastolic collapse.', abg: 'pH 7.18, K⁺ 4.4, Hb 104.' },
+        clues: { exam: 'Distended neck veins; quiet heart sounds (hard to judge during CPR). The cath-lab echo shows a large pericardial effusion.', history: 'PCI today; the operator mentioned possible wire perforation.', pocus: 'Large pericardial effusion with right ventricular diastolic collapse.', abg: 'pH 7.18, K⁺ 4.4, Hb 104.' },
         post: { ecg: 'sinus tachycardia, low voltage, no ST elevation.', dispo: DISPO_CAUSE('cardiothoracic review of the perforation') },
         variants: [{ id: 'quick', w: 3, label: 'ROSC as soon as the pericardium was drained', needs: ['cause'], checkP: 0.85 }, { id: 'slow', w: 2, label: 'ROSC after drainage plus epinephrine', needs: ['cause', 'epi'], checkP: 0.7 }],
-        hooks: { proc: (S, name) => { if (name !== 'pericardio') return false; if (!S.done.pocus) say('Pericardiocentesis without imaging — risky; ultrasound would confirm the effusion.', 'warn', 'bilal'); S.causeFixed = true; say('Ultrasound-guided pericardiocentesis: 300 mL of blood aspirated.', 'good', 'ali'); good('Treated the cause: tamponade drained'); return true; } },
+        hooks: { proc: (S, name) => { if (name !== 'pericardio') return false; S.causeFixed = true; say('Ultrasound-guided pericardiocentesis: 300 mL of blood aspirated.', 'good', 'ali'); good('Treated the cause: tamponade drained'); return true; } },
         learn: ['PEA soon after a procedure: think procedural complications (tamponade, bleeding, pneumothorax)', 'Ultrasound during the rhythm check, without lengthening the pause', 'Drain the tamponade — the cause is the treatment'] },
 
       { id: 'tension', group: 'nonshock', lvl: 2, title: 'Ventilated patient: sudden PEA', algos: ['arrest', 'causes'], kg: 64,
@@ -125,11 +125,11 @@
         story: 'Day 6 after a knee replacement, a 66-year-old woman collapses in the bathroom. Narrow rhythm 120, no pulse.',
         start: { phase: 'arrest', rhythm: 'pea' }, display: { pea: 'sinus_tach', rosc: 'sinus_tach' },
         cause: { name: 'massive pulmonary embolism', fix: true },
-        clues: { exam: 'Swollen, tender left calf; distended neck veins.', history: 'Knee replacement 6 days ago; stopped her anticoagulant yesterday because of wound oozing.', pocus: 'Dilated right ventricle with septal flattening; no pericardial effusion.', abg: 'pH 7.11, PaO₂ low, K⁺ 4.3.' },
+        clues: { exam: 'Swollen, tender left calf; distended neck veins; SpO₂ had dropped to 80% before the collapse.', history: 'Knee replacement 6 days ago; stopped her anticoagulant yesterday because of wound oozing.', pocus: 'Dilated right ventricle with septal flattening; no pericardial effusion.', abg: 'pH 7.11, PaO₂ low, K⁺ 4.3.' },
         post: { ecg: 'sinus tachycardia, RBBB, T inversion V1–V3 and III.', dispo: DISPO_CAUSE('anticoagulation plan, watch for bleeding') },
         variants: [{ id: 'lysis_works', w: 3, label: 'ROSC after fibrinolysis', needs: ['cause', 'epi'], checkP: 0.45 }, { id: 'no_rosc', w: 2, label: 'no ROSC despite fibrinolysis', neverRosc: true, futile: false }],
         hooks: { proc: (S, name) => { if (name !== 'lysis') return false; if (!S.access) { err('No access yet', 3); return true; } S.causeFixed = true; S.drugs.push({ n: 'lysis', t: S.t }); say('Systemic fibrinolytic given. Plan for prolonged CPR — the best duration after lysis is unclear (2025).', 'info', 'hina'); good('Fibrinolysis for suspected PE in arrest'); return true; } },
-        events: [{ id: 'e_lysis', who: 'bilal', when: (S) => S.done.pocus && S.phase === 'arrest', q: 'PE is likely but not confirmed by CT. Fibrinolysis?', opts: [['Yes — systemic fibrinolysis may be considered for suspected PE in arrest', 1, '2025: suspected PE → may be considered (2b); confirmed PE → reasonable (2a).'], ['No — only with a confirmed PE', 0, 'A CT isn\'t possible during CPR; with strong suspicion, fibrinolysis may be considered.']] }],
+        events: [{ id: 'e_lysis', who: 'bilal', when: (S) => S.phase === 'arrest' && (S.done.history || S.done.exam) && S.t - S.arrestAt > 30, q: 'PE is likely but not confirmed by CT. Fibrinolysis?', opts: [['Yes — systemic fibrinolysis may be considered for suspected PE in arrest', 1, '2025: suspected PE → may be considered (2b); confirmed PE → reasonable (2a).'], ['No — only with a confirmed PE', 0, 'A CT isn\'t possible during CPR; with strong suspicion, fibrinolysis may be considered.']] }],
         learn: ['Post-operative collapse + RV dilatation on ultrasound → PE', 'Fibrinolysis may be considered for suspected PE in arrest (reasonable if confirmed)', 'After lysis keep CPR going for longer than usual; ECLS is reasonable where available'] },
 
       { id: 'hyperk', group: 'nonshock', lvl: 2, title: 'Dialysis patient found in arrest', algos: ['arrest', 'causes', 'post'], kg: 75,
@@ -142,7 +142,7 @@
         check: (S) => [[S.done.abg, 'Checked the potassium early', 'Didn\'t check K⁺ — the key clue', 6]],
         learn: ['Missed dialysis + wide bizarre rhythm → hyperkalaemia', 'High-quality CPR and early epinephrine first', 'Calcium, bicarbonate, insulin + glucose: unproven in arrest (2025) but may be considered', 'After ROSC: lower the potassium (insulin + glucose) and dialyse'] },
 
-      { id: 'trach', group: 'special', lvl: 2, title: 'Blocked tracheostomy', algos: ['brady', 'arrest', 'causes'], kg: 58,
+      { id: 'trach', adv: true, group: 'special', lvl: 2, title: 'Blocked tracheostomy', algos: ['brady', 'arrest', 'causes'], kg: 58,
         story: 'Ward: 60-year-old man with a tracheostomy after head-and-neck cancer surgery. Noisy breathing, now silent. SpO₂ 62%, HR 38, BP 88/50, drowsy.',
         start: { phase: 'pre', rhythm: 'sbrad', vit: { hr: 38, sbp: 88, dbp: 50, spo2: 62, rr: 30 }, conscious: 'drowsy' }, display: { pea: 'sinus_brady' },
         vit: { sbrad: (S) => S.causeFixed ? { hr: 96, sbp: 124, dbp: 72, spo2: 95, rr: 18 } : { hr: 38, sbp: 88, dbp: 50, spo2: 62, rr: 30 } },
@@ -196,7 +196,7 @@
         events: [{ id: 'e_shockasys', who: 'bilal', when: (S) => S.t > 25 && S.rhythm === 'asys', q: 'Shall we shock it, just in case it\'s fine VF?', opts: [['No — asystole isn\'t shockable; CPR and epinephrine', 1, 'Shocking asystole doesn\'t help and interrupts CPR.'], ['Yes, one shock can\'t hurt', 0, 'It interrupts CPR with no benefit.']] }],
         learn: ['Asystole: CPR and epinephrine as soon as possible; look for causes', 'Check the rhythm at every 2-minute check — it can become shockable', 'After a long arrest with no reversible cause, stopping can be appropriate — not on ETCO₂ alone'] },
 
-      { id: 'last', group: 'special', lvl: 3, title: 'Seizure after a nerve block', algos: ['arrest', 'causes'], kg: 62,
+      { id: 'last', adv: true, group: 'special', lvl: 3, title: 'Seizure after a nerve block', algos: ['arrest', 'causes'], kg: 62,
         story: '34-year-old woman, minutes after a large-volume regional nerve block for shoulder surgery: perioral tingling, then a seizure. HR 132.',
         start: { phase: 'pre', rhythm: 'stach', vit: { hr: 132, sbp: 104, dbp: 60, spo2: 90, rr: 8 }, conscious: 'unresponsive' }, display: { rosc: 'sinus_tach' },
         vit: { stach: (S) => S.causeFixed && gave('benzo') ? { hr: 104, sbp: 118, dbp: 70, spo2: 97, rr: 14 } : { hr: 132, sbp: 104, dbp: 60, spo2: 90, rr: 8 } },
@@ -208,7 +208,7 @@
         hooks: { proc: (S, name) => { if (name !== 'lipid') return false; if (!S.access) { err('No access yet', 3); return true; } S.causeFixed = true; S.drugs.push({ n: 'lipid', t: S.t }); say('20% lipid emulsion given.', 'info', 'hina'); good('Lipid emulsion for local anaesthetic toxicity'); return true; } },
         learn: ['Local anaesthetic toxicity: lipid emulsion (class 1)', 'Benzodiazepines for the seizures (class 1); oxygen and ventilation', 'If arrest: standard ACLS plus lipid'] },
 
-      { id: 'pregnancy', group: 'special', lvl: 3, title: 'Arrest at 34 weeks on magnesium', algos: ['preg', 'arrest'], kg: 85,
+      { id: 'pregnancy', adv: true, group: 'special', lvl: 3, title: 'Arrest at 34 weeks on magnesium', algos: ['preg', 'arrest'], kg: 85,
         story: '29-year-old at 34 weeks with pre-eclampsia on an IV magnesium infusion stops breathing in the labour ward; no pulse. Fundus well above the umbilicus.',
         start: { phase: 'arrest', rhythm: 'pea', access: 'iv' }, display: { pea: 'sinus_brady', rosc: 'sinus_tach' }, special: ['lud'],
         cause: { name: 'magnesium toxicity', fix: true },
@@ -225,7 +225,7 @@
         check: (S) => [[S.done.lud, 'Left uterine displacement', 'No uterine displacement', 12], [S.done.delivery || S.roscAt !== null && S.roscAt - S.arrestAt < 300, 'Delivery by ~5 min (or ROSC before)', 'No resuscitative delivery by 5 minutes', 10]],
         learn: ['Pregnancy: continuous left uterine displacement; airway early; IV above the diaphragm', 'Arrest on magnesium: stop it and give calcium', 'No ROSC: resuscitative delivery at the bedside, aiming for 5 minutes'] },
 
-      { id: 'afe', group: 'special', lvl: 3, title: 'Collapse in labour', algos: ['preg', 'arrest'], kg: 78,
+      { id: 'afe', adv: true, group: 'special', lvl: 3, title: 'Collapse in labour', algos: ['preg', 'arrest'], kg: 78,
         story: '33-year-old in active labour at 39 weeks suddenly becomes breathless and cyanosed, then unresponsive with no pulse. Fundus at the xiphisternum.',
         start: { phase: 'arrest', rhythm: 'pea', access: 'iv' }, display: { pea: 'sinus_tach', rosc: 'sinus_tach' }, special: ['lud'],
         cause: { name: 'suspected amniotic fluid embolism', fix: true },

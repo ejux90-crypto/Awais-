@@ -222,3 +222,4 @@
     .end-card p { margin: 0 auto 14px; max-width: 520px; line-height: 1.45; font-size: 14.5px; }
     .end-btns { display: grid; gap: 8px; max-width: 420px; margin: 0 auto; }
     .end-btns .btn { min-height: 50px; font-size: 15.5px; }
+.acls-adv { color: #f59e0b; font-weight: 700; }

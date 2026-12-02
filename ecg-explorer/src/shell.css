@@ -351,3 +351,10 @@
       #lessonModal .modal-card .modal-head { padding-top: 6px; }
       #lessonModal .search-modal-card { align-self: stretch; }
     }
+    /* v21 first-launch chooser + tab tips */
+    .wl-choose { display: grid; gap: 8px; margin: 10px 0; }
+    .wl-pick { display: flex; gap: 12px; align-items: center; text-align: left; cursor: pointer; color: var(--text); font: inherit; min-height: 64px; }
+    .wl-pick .nav-ico { width: 28px; height: 28px; color: var(--primary); flex: none; }
+    .wl-pick > span { display: flex; flex-direction: column; gap: 2px; } .wl-pick strong { font-size: 16px; } .wl-pick .muted { font-size: 13px; }
+    .wl-note { font-size: 12.5px; margin: 4px 0 0; }
+    .tab-tip span { line-height: 1.4; }

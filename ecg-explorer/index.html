@@ -1730,6 +1730,13 @@
       #lessonModal .modal-card .modal-head { padding-top: 6px; }
       #lessonModal .search-modal-card { align-self: stretch; }
     }
+    /* v21 first-launch chooser + tab tips */
+    .wl-choose { display: grid; gap: 8px; margin: 10px 0; }
+    .wl-pick { display: flex; gap: 12px; align-items: center; text-align: left; cursor: pointer; color: var(--text); font: inherit; min-height: 64px; }
+    .wl-pick .nav-ico { width: 28px; height: 28px; color: var(--primary); flex: none; }
+    .wl-pick > span { display: flex; flex-direction: column; gap: 2px; } .wl-pick strong { font-size: 16px; } .wl-pick .muted { font-size: 13px; }
+    .wl-note { font-size: 12.5px; margin: 4px 0 0; }
+    .tab-tip span { line-height: 1.4; }
 
     /* ===== v16 ACLS ===== */
     .acls-h { margin: 14px 2px 6px; font-size: 16px; }
@@ -1954,6 +1961,7 @@
     .end-card p { margin: 0 auto 14px; max-width: 520px; line-height: 1.45; font-size: 14.5px; }
     .end-btns { display: grid; gap: 8px; max-width: 420px; margin: 0 auto; }
     .end-btns .btn { min-height: 50px; font-size: 15.5px; }
+.acls-adv { color: #f59e0b; font-weight: 700; }
 
     /* ===== v18 ECG Atlas ===== */
     .atlas-hero h1 { margin: 4px 0 2px; font-size: 26px; letter-spacing: -0.01em; }
@@ -13354,10 +13362,10 @@ const EXTEND = [
       host.innerHTML = `
         <div class="panel acls-test">
           <h2>ACLS</h2>
-          <p class="muted">Run a code: a random patient, a live monitor and a team of four. You shock, give drugs, secure the airway and order tests — glucose, a blood gas with electrolytes, ultrasound — and the results come back after a realistic delay. The clock pauses whenever the team asks you something, and every case ends on screen: ROSC and ICU, stabilised, or death.</p>
+          <p class="muted">Run a code: a random patient, a live monitor and a team of four. Name the rhythm, decide shock or not, give the drugs, check the BSR and a blood gas, fix the cause, and hand over. The clock pauses whenever the team asks you something, and every case ends on screen.</p>
           <button class="btn btn-primary acls-testme" type="button" data-test="1">🎲 Test me — random case</button>
-          <div class="acls-mode"><span class="muted">Mode</span>${modeBtn('guided', 'Guided')}${modeBtn('standard', 'Standard')}${modeBtn('exam', 'Exam')}</div>
-          <p class="muted acls-modehelp">${mode === 'guided' ? 'Guided: the next step is shown and rhythms are named for you.' : mode === 'exam' ? 'Exam: no hints and no pause button — like the real thing.' : 'Standard: no hints; you name the rhythm at each check.'}</p>
+          <div class="acls-mode"><span class="muted">Level</span>${modeBtn('guided', 'Guided')}${modeBtn('standard', 'Core')}${modeBtn('exam', 'Advanced')}</div>
+          <p class="muted acls-modehelp">${mode === 'guided' ? 'Guided: the next step is shown and the rhythms are named for you.' : mode === 'exam' ? 'Advanced: every option — IV/IO access, airway choices, more drugs and the specialist cases (pregnancy, toxicology, tracheostomy).' : 'Core: the initial ACLS a medicine resident runs — recognise the rhythm, shock or not, drugs, BSR and a blood gas with electrolytes. The IV is already in.'}</p>
           <div class="acls-progress"><span><b>${played}</b> / ${ACLS_CASES.length} cases played</span><span><b>${seen}</b> / ${endings} endings seen</span>${dr.seen ? `<span>Drill ${Math.round(100 * dr.ok / dr.seen)}%</span>` : ''}</div>
         </div>
         <h3 class="acls-h">Case library</h3>
@@ -13365,7 +13373,7 @@ const EXTEND = [
         ${GROUPS.map(([g, label]) => { const cs = ACLS_CASES.filter(c => c.group === g); return `<details class="acls-group" ${g === 'shock' ? 'open' : ''}><summary><span>${esc(label)}</span><span class="muted">${cs.filter(c => st[c.id]).length}/${cs.length}</span></summary>
           <div class="acls-scn">${cs.map(c => { const r = st[c.id]; const nv = (c.variants || []).length; return `<button type="button" class="panel acls-case" data-case="${c.id}">
             <span class="acls-case-t">${esc(c.title)}</span>
-            <span class="acls-case-m">${'●'.repeat(c.lvl)}${'○'.repeat(3 - c.lvl)} · ${nv} ending${nv > 1 ? 's' : ''}${r ? ` · seen ${r.seen.length}/${nv} · best ${r.best}%` : ''}</span></button>`; }).join('')}</div>
+            <span class="acls-case-m">${c.adv ? '<b class="acls-adv">Advanced</b> · ' : ''}${'●'.repeat(c.lvl)}${'○'.repeat(3 - c.lvl)} · ${nv} ending${nv > 1 ? 's' : ''}${r ? ` · seen ${r.seen.length}/${nv} · best ${r.best}%` : ''}</span></button>`; }).join('')}</div>
           <button class="btn acls-grouptest" type="button" data-gtest="${g}">🎲 Random ${esc(label.split(' —')[0].split(' &')[0].toLowerCase())} case</button></details>`; }).join('')}
         <h3 class="acls-h">Algorithms (2025 AHA)</h3>
         <div class="acls-grid">${ALGO_ORDER.map(k => `<button class="panel acls-card" type="button" data-algo="${k}"><strong>${esc(ALGOS[k].name)}</strong><span class="muted">${k === 'arrest' ? 'VF/pVT and asystole/PEA' : k === 'brady' ? 'Atropine, pacing, infusions' : k === 'tachy' ? 'Stable vs unstable, narrow vs wide' : k === 'post' ? 'The post-arrest bundle' : k === 'preg' ? 'Uterine displacement, delivery' : 'H’s and T’s'}</span></button>`).join('')}</div>
@@ -13578,10 +13586,10 @@ const EXTEND = [
         story: '68-year-old woman, 2 hours after PCI (a difficult wire). She becomes breathless, then unresponsive. Narrow rhythm at 110, no pulse.',
         start: { phase: 'arrest', rhythm: 'pea', access: 'iv' }, display: { pea: 'sinus_tach', rosc: 'sinus_tach' },
         cause: { name: 'cardiac tamponade', fix: true },
-        clues: { exam: 'Distended neck veins; quiet heart sounds (hard to judge during CPR).', history: 'PCI today; the operator mentioned possible wire perforation.', pocus: 'Large pericardial effusion with right ventricular diastolic collapse.', abg: 'pH 7.18, K⁺ 4.4, Hb 104.' },
+        clues: { exam: 'Distended neck veins; quiet heart sounds (hard to judge during CPR). The cath-lab echo shows a large pericardial effusion.', history: 'PCI today; the operator mentioned possible wire perforation.', pocus: 'Large pericardial effusion with right ventricular diastolic collapse.', abg: 'pH 7.18, K⁺ 4.4, Hb 104.' },
         post: { ecg: 'sinus tachycardia, low voltage, no ST elevation.', dispo: DISPO_CAUSE('cardiothoracic review of the perforation') },
         variants: [{ id: 'quick', w: 3, label: 'ROSC as soon as the pericardium was drained', needs: ['cause'], checkP: 0.85 }, { id: 'slow', w: 2, label: 'ROSC after drainage plus epinephrine', needs: ['cause', 'epi'], checkP: 0.7 }],
-        hooks: { proc: (S, name) => { if (name !== 'pericardio') return false; if (!S.done.pocus) say('Pericardiocentesis without imaging — risky; ultrasound would confirm the effusion.', 'warn', 'bilal'); S.causeFixed = true; say('Ultrasound-guided pericardiocentesis: 300 mL of blood aspirated.', 'good', 'ali'); good('Treated the cause: tamponade drained'); return true; } },
+        hooks: { proc: (S, name) => { if (name !== 'pericardio') return false; S.causeFixed = true; say('Ultrasound-guided pericardiocentesis: 300 mL of blood aspirated.', 'good', 'ali'); good('Treated the cause: tamponade drained'); return true; } },
         learn: ['PEA soon after a procedure: think procedural complications (tamponade, bleeding, pneumothorax)', 'Ultrasound during the rhythm check, without lengthening the pause', 'Drain the tamponade — the cause is the treatment'] },
 
       { id: 'tension', group: 'nonshock', lvl: 2, title: 'Ventilated patient: sudden PEA', algos: ['arrest', 'causes'], kg: 64,
@@ -13598,11 +13606,11 @@ const EXTEND = [
         story: 'Day 6 after a knee replacement, a 66-year-old woman collapses in the bathroom. Narrow rhythm 120, no pulse.',
         start: { phase: 'arrest', rhythm: 'pea' }, display: { pea: 'sinus_tach', rosc: 'sinus_tach' },
         cause: { name: 'massive pulmonary embolism', fix: true },
-        clues: { exam: 'Swollen, tender left calf; distended neck veins.', history: 'Knee replacement 6 days ago; stopped her anticoagulant yesterday because of wound oozing.', pocus: 'Dilated right ventricle with septal flattening; no pericardial effusion.', abg: 'pH 7.11, PaO₂ low, K⁺ 4.3.' },
+        clues: { exam: 'Swollen, tender left calf; distended neck veins; SpO₂ had dropped to 80% before the collapse.', history: 'Knee replacement 6 days ago; stopped her anticoagulant yesterday because of wound oozing.', pocus: 'Dilated right ventricle with septal flattening; no pericardial effusion.', abg: 'pH 7.11, PaO₂ low, K⁺ 4.3.' },
         post: { ecg: 'sinus tachycardia, RBBB, T inversion V1–V3 and III.', dispo: DISPO_CAUSE('anticoagulation plan, watch for bleeding') },
         variants: [{ id: 'lysis_works', w: 3, label: 'ROSC after fibrinolysis', needs: ['cause', 'epi'], checkP: 0.45 }, { id: 'no_rosc', w: 2, label: 'no ROSC despite fibrinolysis', neverRosc: true, futile: false }],
         hooks: { proc: (S, name) => { if (name !== 'lysis') return false; if (!S.access) { err('No access yet', 3); return true; } S.causeFixed = true; S.drugs.push({ n: 'lysis', t: S.t }); say('Systemic fibrinolytic given. Plan for prolonged CPR — the best duration after lysis is unclear (2025).', 'info', 'hina'); good('Fibrinolysis for suspected PE in arrest'); return true; } },
-        events: [{ id: 'e_lysis', who: 'bilal', when: (S) => S.done.pocus && S.phase === 'arrest', q: 'PE is likely but not confirmed by CT. Fibrinolysis?', opts: [['Yes — systemic fibrinolysis may be considered for suspected PE in arrest', 1, '2025: suspected PE → may be considered (2b); confirmed PE → reasonable (2a).'], ['No — only with a confirmed PE', 0, 'A CT isn\'t possible during CPR; with strong suspicion, fibrinolysis may be considered.']] }],
+        events: [{ id: 'e_lysis', who: 'bilal', when: (S) => S.phase === 'arrest' && (S.done.history || S.done.exam) && S.t - S.arrestAt > 30, q: 'PE is likely but not confirmed by CT. Fibrinolysis?', opts: [['Yes — systemic fibrinolysis may be considered for suspected PE in arrest', 1, '2025: suspected PE → may be considered (2b); confirmed PE → reasonable (2a).'], ['No — only with a confirmed PE', 0, 'A CT isn\'t possible during CPR; with strong suspicion, fibrinolysis may be considered.']] }],
         learn: ['Post-operative collapse + RV dilatation on ultrasound → PE', 'Fibrinolysis may be considered for suspected PE in arrest (reasonable if confirmed)', 'After lysis keep CPR going for longer than usual; ECLS is reasonable where available'] },
 
       { id: 'hyperk', group: 'nonshock', lvl: 2, title: 'Dialysis patient found in arrest', algos: ['arrest', 'causes', 'post'], kg: 75,
@@ -13615,7 +13623,7 @@ const EXTEND = [
         check: (S) => [[S.done.abg, 'Checked the potassium early', 'Didn\'t check K⁺ — the key clue', 6]],
         learn: ['Missed dialysis + wide bizarre rhythm → hyperkalaemia', 'High-quality CPR and early epinephrine first', 'Calcium, bicarbonate, insulin + glucose: unproven in arrest (2025) but may be considered', 'After ROSC: lower the potassium (insulin + glucose) and dialyse'] },
 
-      { id: 'trach', group: 'special', lvl: 2, title: 'Blocked tracheostomy', algos: ['brady', 'arrest', 'causes'], kg: 58,
+      { id: 'trach', adv: true, group: 'special', lvl: 2, title: 'Blocked tracheostomy', algos: ['brady', 'arrest', 'causes'], kg: 58,
         story: 'Ward: 60-year-old man with a tracheostomy after head-and-neck cancer surgery. Noisy breathing, now silent. SpO₂ 62%, HR 38, BP 88/50, drowsy.',
         start: { phase: 'pre', rhythm: 'sbrad', vit: { hr: 38, sbp: 88, dbp: 50, spo2: 62, rr: 30 }, conscious: 'drowsy' }, display: { pea: 'sinus_brady' },
         vit: { sbrad: (S) => S.causeFixed ? { hr: 96, sbp: 124, dbp: 72, spo2: 95, rr: 18 } : { hr: 38, sbp: 88, dbp: 50, spo2: 62, rr: 30 } },
@@ -13669,7 +13677,7 @@ const EXTEND = [
         events: [{ id: 'e_shockasys', who: 'bilal', when: (S) => S.t > 25 && S.rhythm === 'asys', q: 'Shall we shock it, just in case it\'s fine VF?', opts: [['No — asystole isn\'t shockable; CPR and epinephrine', 1, 'Shocking asystole doesn\'t help and interrupts CPR.'], ['Yes, one shock can\'t hurt', 0, 'It interrupts CPR with no benefit.']] }],
         learn: ['Asystole: CPR and epinephrine as soon as possible; look for causes', 'Check the rhythm at every 2-minute check — it can become shockable', 'After a long arrest with no reversible cause, stopping can be appropriate — not on ETCO₂ alone'] },
 
-      { id: 'last', group: 'special', lvl: 3, title: 'Seizure after a nerve block', algos: ['arrest', 'causes'], kg: 62,
+      { id: 'last', adv: true, group: 'special', lvl: 3, title: 'Seizure after a nerve block', algos: ['arrest', 'causes'], kg: 62,
         story: '34-year-old woman, minutes after a large-volume regional nerve block for shoulder surgery: perioral tingling, then a seizure. HR 132.',
         start: { phase: 'pre', rhythm: 'stach', vit: { hr: 132, sbp: 104, dbp: 60, spo2: 90, rr: 8 }, conscious: 'unresponsive' }, display: { rosc: 'sinus_tach' },
         vit: { stach: (S) => S.causeFixed && gave('benzo') ? { hr: 104, sbp: 118, dbp: 70, spo2: 97, rr: 14 } : { hr: 132, sbp: 104, dbp: 60, spo2: 90, rr: 8 } },
@@ -13681,7 +13689,7 @@ const EXTEND = [
         hooks: { proc: (S, name) => { if (name !== 'lipid') return false; if (!S.access) { err('No access yet', 3); return true; } S.causeFixed = true; S.drugs.push({ n: 'lipid', t: S.t }); say('20% lipid emulsion given.', 'info', 'hina'); good('Lipid emulsion for local anaesthetic toxicity'); return true; } },
         learn: ['Local anaesthetic toxicity: lipid emulsion (class 1)', 'Benzodiazepines for the seizures (class 1); oxygen and ventilation', 'If arrest: standard ACLS plus lipid'] },
 
-      { id: 'pregnancy', group: 'special', lvl: 3, title: 'Arrest at 34 weeks on magnesium', algos: ['preg', 'arrest'], kg: 85,
+      { id: 'pregnancy', adv: true, group: 'special', lvl: 3, title: 'Arrest at 34 weeks on magnesium', algos: ['preg', 'arrest'], kg: 85,
         story: '29-year-old at 34 weeks with pre-eclampsia on an IV magnesium infusion stops breathing in the labour ward; no pulse. Fundus well above the umbilicus.',
         start: { phase: 'arrest', rhythm: 'pea', access: 'iv' }, display: { pea: 'sinus_brady', rosc: 'sinus_tach' }, special: ['lud'],
         cause: { name: 'magnesium toxicity', fix: true },
@@ -13698,7 +13706,7 @@ const EXTEND = [
         check: (S) => [[S.done.lud, 'Left uterine displacement', 'No uterine displacement', 12], [S.done.delivery || S.roscAt !== null && S.roscAt - S.arrestAt < 300, 'Delivery by ~5 min (or ROSC before)', 'No resuscitative delivery by 5 minutes', 10]],
         learn: ['Pregnancy: continuous left uterine displacement; airway early; IV above the diaphragm', 'Arrest on magnesium: stop it and give calcium', 'No ROSC: resuscitative delivery at the bedside, aiming for 5 minutes'] },
 
-      { id: 'afe', group: 'special', lvl: 3, title: 'Collapse in labour', algos: ['preg', 'arrest'], kg: 78,
+      { id: 'afe', adv: true, group: 'special', lvl: 3, title: 'Collapse in labour', algos: ['preg', 'arrest'], kg: 78,
         story: '33-year-old in active labour at 39 weeks suddenly becomes breathless and cyanosed, then unresponsive with no pulse. Fundus at the xiphisternum.',
         start: { phase: 'arrest', rhythm: 'pea', access: 'iv' }, display: { pea: 'sinus_tach', rosc: 'sinus_tach' }, special: ['lud'],
         cause: { name: 'suspected amniotic fluid embolism', fix: true },
@@ -13861,12 +13869,28 @@ const EXTEND = [
         stages: st.phase === 'arrest' ? ['Arrest', 'ROSC', 'Post-arrest care', 'Handover'] : st.phase === 'rosc' ? ['ROSC', 'Post-arrest care', 'Handover'] : ['Assess & treat', 'Stabilised', 'Handover']
       };
       const S = SIM;
+      S.adv = mode === 'exam';   // levels: guided · core (standard) · advanced (exam) — advanced shows every option
+      if (!S.adv && !S.access) { S.access = 'iv'; S.ivPre = true; }
       say(c.story, 'story');
+      if (S.ivPre) say('A working IV line is already in.', 'info', 'hina');
       if (st.phase === 'arrest') say(st.arrestMsg || 'No pulse, not breathing normally — cardiac arrest. The clock is running.', 'event', '', { ev: 'arrest' });
       if (st.phase === 'rosc') { S.arrestAt = -(st.arrestMins || 12) * 60; startPost(); }
       if (c.hooks && c.hooks.init) c.hooks.init(S);
       vitals();
+      if (c.group === 'brady' || c.group === 'tachy') {   // ECG recognition first, then the algorithm's first question
+        const pool = c.group === 'brady' ? BRADY_R : TACHY_R, right = pool[st.rhythm];
+        if (right) {
+          const others = Object.values(pool).filter(x => x !== right).sort(() => rnd() - 0.5).slice(0, 3), opts = others.concat([right]).sort(() => rnd() - 0.5);
+          ask({ id: 'r0', who: 'sara', rid: true, q: 'Look at the monitor. What is this rhythm?', opts: opts.map(o => [o, o === right, 'It is ' + right.toLowerCase() + '.']) });
+        }
+        const V = st.vit || {}, unst = (V.sbp && V.sbp < 90) || (st.conscious && st.conscious !== 'alert');
+        ask({ id: 's0', who: 'bilal', q: 'HR ' + V.hr + ', BP ' + V.sbp + '/' + V.dbp + ', ' + (st.conscious || 'alert') + '. Stable or unstable?', opts: [
+          ['Unstable — low BP, confused or drowsy, shock, ischaemic chest pain or heart failure', !!unst, 'Unstable means signs of poor perfusion caused by the rhythm: hypotension, altered consciousness, shock, ischaemic chest pain or acute heart failure.'],
+          ['Stable — none of those signs', !unst, unst ? 'The BP or consciousness says otherwise — this patient is unstable.' : 'No hypotension, no altered consciousness, no shock: stable for now.']] });
+      }
     }
+    const TACHY_R = { svt: 'SVT — regular narrow-complex tachycardia', af: 'Atrial fibrillation', flutter: 'Atrial flutter with 2:1 block', vt: 'Monomorphic VT', paf: 'Pre-excited AF (WPW)', stach: 'Sinus tachycardia', tdp: 'Polymorphic VT (torsades)' };
+    const BRADY_R = { brady: 'Complete (third-degree) heart block', mobitz1: 'Second-degree block, Mobitz I', sbrad: 'Sinus bradycardia', mob2: 'Second-degree block, Mobitz II', avb1: 'First-degree AV block' };
     function say(msg, kind, who, extra) { if (SIM) SIM.log.push(Object.assign({ t: SIM.t, msg, kind: kind || 'info', who: who || '' }, extra || {})); }
     function err(msg, pts) { SIM.errors.push({ t: SIM.t, msg, pts: pts || 8 }); say('⚠ ' + msg, 'err'); }
     function good(msg) { if (!SIM.good.some(g => g.msg === msg)) SIM.good.push({ t: SIM.t, msg }); }
@@ -13911,7 +13935,8 @@ const EXTEND = [
       if (comatose && S.airway !== 'ett') pask({ id: 'p_airway', who: 'ali', q: 'ROSC. He doesn\'t follow commands and is on ' + (S.airway === 'sga' ? 'a supraglottic airway' : 'bag-mask') + '. Airway plan?',
         opts: [['Intubate and confirm with waveform capnography', 1, 'A comatose patient needs a secure airway; confirm and monitor the tube with waveform capnography.', () => { S.airway = 'ett'; S.capno = true; }],
           ['Leave it — he\'s breathing a bit', 0, 'Unprotected airway, hypoventilation and aspiration risk in a comatose patient.'], ['Give naloxone and wait', 0, 'No reason to think this is opioids; secure the airway.']] });
-      pask({ id: 'p_o2', who: 'ali', q: 'SpO₂ 100% on FiO₂ 1.0. What now?', opts: [['Titrate FiO₂ to SpO₂ 90–98%', 1, '2025 post-arrest target: SpO₂ 90–98% (PaO₂ 60–105 mmHg) — avoid hypoxia and hyperoxia.', () => { S.post.o2 = 1; S.vit.spo2 = 95; }],
+      if (!S.adv) { S.post.o2 = 1; S.post.vent = 1; if (comatose) S.post.ttm = 1; }   // core: oxygen, ventilation and temperature are ICU work after transfer
+      if (S.adv) pask({ id: 'p_o2', who: 'ali', q: 'SpO₂ 100% on FiO₂ 1.0. What now?', opts: [['Titrate FiO₂ to SpO₂ 90–98%', 1, '2025 post-arrest target: SpO₂ 90–98% (PaO₂ 60–105 mmHg) — avoid hypoxia and hyperoxia.', () => { S.post.o2 = 1; S.vit.spo2 = 95; }],
         ['Keep 100% — more oxygen is protective', 0, 'Hyperoxia is avoided; titrate down once SpO₂ is reliable.'], ['Remove oxygen to see if he copes', 0, 'Hypoxia worsens brain injury.']] });
       pask({ id: 'p_bp', who: 'hina', q: () => 'BP ' + S.vit.sbp + '/' + S.vit.dbp + ' (MAP ' + Math.round((S.vit.sbp + 2 * S.vit.dbp) / 3) + '). What do you want?', opts: [['Vasopressor (norepinephrine) ± fluids to MAP ≥ 65', 1, 'Post-arrest target MAP ≥ 65 mmHg. Hypotension after ROSC is common and harmful.', () => { S.post.map = 1; S.vit.sbp = 112; S.vit.dbp = 66; }],
         ['Epinephrine 1 mg IV push', 0, 'The arrest dose in a patient with a pulse can cause severe hypertension and arrhythmia. Use an infusion.'], ['Accept it — he has a pulse', 0, 'Untreated hypotension risks re-arrest and worse brain injury.']] });
@@ -13920,9 +13945,9 @@ const EXTEND = [
           ['ICU; coronary angiography later if indicated', 1, 'No ST elevation, no shock or electrical storm: routine emergency angiography isn\'t needed; consider it later.'],
           ['Emergency coronary angiography now', 0, 'Emergency angiography is for persistent ST elevation, cardiogenic shock, recurrent ventricular arrhythmias or severe ischaemia.'],
           ['Back to the general ward', 0, 'A post-arrest patient needs critical care.']]).map(o => [o[0], o[1], o[2], () => { S.post.dispo = o[0]; if (o[1]) S.post.dispoOk = 1; }]) });
-      if (comatose) pask({ id: 'p_ttm', who: 'ali', q: 'Off sedation he still doesn\'t follow commands. Temperature plan?', opts: [['Deliberate temperature control 32–37.5 °C, at least 36 h; then prevent fever', 1, '2025: start temperature control as soon as possible in patients not following commands (class 1).', () => { S.post.ttm = 1; }],
+      if (comatose && S.adv) pask({ id: 'p_ttm', who: 'ali', q: 'Off sedation he still doesn\'t follow commands. Temperature plan?', opts: [['Deliberate temperature control 32–37.5 °C, at least 36 h; then prevent fever', 1, '2025: start temperature control as soon as possible in patients not following commands (class 1).', () => { S.post.ttm = 1; }],
         ['No temperature plan — he\'s 37 °C', 0, 'A deliberate temperature-control strategy is recommended; fever must be prevented.'], ['Cool to 30 °C', 0, 'Target 32–37.5 °C.']] });
-      if (comatose) pask({ id: 'p_prog', who: 'bilal', q: 'His family asks: will he wake up?', opts: [['Too early to tell — multimodal assessment no earlier than 72 h', 1, 'Prognosis needs several tests, ≥ 72 h after ROSC or normothermia. Avoid self-fulfilling predictions.', () => { S.post.prog = 1; }],
+      if (comatose && S.adv) pask({ id: 'p_prog', who: 'bilal', q: 'His family asks: will he wake up?', opts: [['Too early to tell — multimodal assessment no earlier than 72 h', 1, 'Prognosis needs several tests, ≥ 72 h after ROSC or normothermia. Avoid self-fulfilling predictions.', () => { S.post.prog = 1; }],
         ['He won\'t — we should stop treatment today', 0, 'Far too early; early pessimism causes avoidable deaths.'], ['He\'ll definitely be fine', 0, 'Don\'t promise; explain the plan and timing.']] });
     }
     // a blood gas that comes back after ROSC drives the ventilation, glucose and potassium decisions
@@ -13934,7 +13959,6 @@ const EXTEND = [
         ['Recheck it in an hour', 0, 'A glucose this low needs treatment now.'], ['Start an insulin infusion', 0, 'Insulin would drop it further.']] });
       if (L.k < 3.5) pask({ id: 'p_k', who: 'hina', q: 'K⁺ ' + L.k.toFixed(1) + ' mmol/L after the arrest. Plan?', opts: [['Replace potassium by slow IV infusion and recheck', 1, 'Low K⁺ makes VF/VT more likely to come back; replace it slowly (aim about 4) and recheck.', () => { S.fix.k = 4.1; S.drugs.push({ n: 'kcl', t: S.t }); }],
         ['20 mmol KCl as a quick IV push', 0, 'Never push potassium — a bolus can stop the heart.'], ['Leave it — it\'s only a little low', 0, 'Low K⁺ after a ventricular arrhythmia should be corrected.']] });
-      if (L.mg < 0.7 && !gave('mag')) pask({ id: 'p_mg', who: 'hina', q: 'Mg²⁺ ' + L.mg.toFixed(2) + ' mmol/L. Replace it?', opts: [['Yes — IV magnesium', 1, 'Low magnesium also raises the risk of recurrent ventricular arrhythmia.', () => { S.fix.mg = 0.9; S.drugs.push({ n: 'mag', t: S.t }); }], ['No need', 0, 'Correct low magnesium after a ventricular arrhythmia.']] });
     }
     const postDone = (S) => S.post.gasBack && S.postIds.every(id => S.fired[id]) && !S.pending.length;
     function endCase(kind, text) {
@@ -13957,8 +13981,8 @@ const EXTEND = [
 
     // ---------------------------------------------------------------- tests: ordered now, result after a realistic delay
     const TESTS = {
-      exam: ['Examination', 0, 'bilal'], history: ['History & notes', 0, 'bilal'], glucose: ['Bedside glucose', 15, 'hina'], temp: ['Core temperature', 10, 'hina'],
-      gas: ['Blood gas + electrolytes', 60, 'bilal'], labs: ['Lab bloods', 300, 'bilal'], pocus: ['Ultrasound (POCUS)', 6, 'ali'], ecg12: ['12-lead ECG', 30, 'bilal'], cxr: ['Portable chest X-ray', 240, 'bilal']
+      exam: ['Examination', 0, 'bilal'], history: ['History & notes', 0, 'bilal'], glucose: ['BSR (blood sugar)', 15, 'hina'],
+      gas: ['Blood gas + electrolytes', 60, 'bilal'], ecg12: ['12-lead ECG', 30, 'bilal']
     };
     const gluTxt = (g) => Math.round(g * 18) + ' mg/dL (' + g.toFixed(1) + ' mmol/L)';
     // laboratory values follow the patient: arrest time, ventilation, ROSC, and what you have fixed
@@ -14005,10 +14029,7 @@ const EXTEND = [
       if (id === 'exam') return arrest ? 'Unresponsive, not breathing normally, no central pulse. ' + (S.airway === 'none' ? 'Airway not managed yet.' : 'Chest rises with each breath.')
         : cap1(S.conscious) + '. HR ' + V.hr + ', BP ' + V.sbp + '/' + V.dbp + ', SpO₂ ' + (V.spo2 || '—') + '%' + (V.rr ? ', RR ' + V.rr : '') + '. ' + (V.sbp && V.sbp < 90 ? 'Cool, clammy peripheries; slow capillary refill.' : 'Warm peripheries.');
       if (id === 'history') return 'Nothing more in the notes.';
-      if (id === 'pocus') return arrest ? (SHOCKABLE[R] ? 'Fibrillating myocardium; no pericardial effusion; RV not dilated.' : R === 'asys' ? 'No cardiac motion; no effusion; RV not dilated.' : R === 'rosc' ? 'Organised, strong cardiac contractions!' : 'Weak cardiac activity; no effusion; RV not dilated.')
-        : 'Ventricles contracting' + (V.sbp && V.sbp < 90 ? ' fast, poorly filled' : '') + '; no pericardial effusion; no RV dilatation; lung sliding on both sides.';
       if (id === 'ecg12') return S.phase === 'rosc' ? ((S.c.post || {}).ecg || 'Sinus tachycardia, no ST elevation.') : cap1(RHYTHM_NAME[R]) + '.';
-      if (id === 'cxr') return S.airway === 'ett' ? 'Tube tip 4 cm above the carina; no pneumothorax; lungs clear.' : 'No pneumothorax; normal heart size; lungs clear.';
       return 'Nothing new.';
     }
     function orderTest(id) {
@@ -14016,13 +14037,10 @@ const EXTEND = [
       if (!T) return;
       if (S.tests.some(t => t.id === id && !t.done)) { say(T[0] + ' is already on its way.', 'info', 'bilal'); return; }
       if (arrest && id === 'ecg12') { say('A 12-lead during CPR is unreadable — the monitor is enough. Record one after ROSC.', 'warn', 'bilal'); return; }
-      if (arrest && id === 'cxr') { say('No X-ray during CPR — after ROSC.', 'warn', 'bilal'); return; }
-      if (arrest && id === 'pocus' && S.cpr) { S.pocusAtCheck = true; say('I\'ll scan during the next rhythm check — without making the pause longer.', 'info', 'ali'); return; }
       const t = { id, n: T[0], at: S.t, due: S.t + T[1], done: false };
       S.tests.push(t);
       if (!T[1]) { resolveTest(t); return; }
-      say({ glucose: 'Finger-prick glucose…', temp: 'Checking a core temperature…', gas: 'Blood gas sent to the analyser — about a minute.', labs: 'Bloods to the lab (Mg²⁺, troponin, FBC, coagulation, creatinine) — about 5 minutes.',
-        pocus: 'Probe on the chest…', ecg12: 'Recording a 12-lead…', cxr: 'Portable X-ray requested — about 4 minutes.' }[id], 'info', T[2]);
+      say({ glucose: 'Checking a finger-prick BSR…', gas: 'Blood gas sent to the analyser — about a minute.', ecg12: 'Recording a 12-lead…' }[id], 'info', T[2]);
     }
     function resolveTest(t) {
       const S = SIM, c = S.c, L = labValues(S), cl = (c.clues || {})[t.id === 'gas' ? 'abg' : t.id];
@@ -14032,11 +14050,7 @@ const EXTEND = [
       if (t.id === 'gas') res = { title: 'Blood gas + electrolytes', rows: [['pH', L.ph.toFixed(2), f(L.ph, 7.35, 7.45)], ['pCO₂', L.pco2 + ' mmHg', f(L.pco2, 35, 45)], ['pO₂', L.po2 + ' mmHg', f(L.po2, 75, 150)],
         ['HCO₃⁻', L.hco3 + ' mmol/L', f(L.hco3, 22, 28)], ['Lactate', L.lac.toFixed(1) + ' mmol/L', f(L.lac, 0, 2)], ['Na⁺', L.na + ' mmol/L', f(L.na, 135, 145)], ['K⁺', L.k.toFixed(1) + ' mmol/L', f(L.k, 3.5, 5.3)],
         ['iCa²⁺', L.ica.toFixed(2) + ' mmol/L', f(L.ica, 1.1, 1.35)], ['Glucose', gluTxt(L.glu), f(L.glu, 3.9, 10)], ['Hb', L.hb.toFixed(1) + ' g/dL', f(L.hb, 12, 17)]] };
-      else if (t.id === 'glucose') res = { title: 'Bedside glucose', rows: [['Glucose', gluTxt(L.glu), f(L.glu, 3.9, 10)]] };
-      else if (t.id === 'temp') res = { title: 'Core temperature', rows: [['Temperature', L.temp.toFixed(1) + ' °C', f(L.temp, 36, 37.9)]] };
-      else if (t.id === 'labs') res = { title: 'Lab bloods', rows: [['Mg²⁺', L.mg.toFixed(2) + ' mmol/L (' + (L.mg * 2.43).toFixed(1) + ' mg/dL)', f(L.mg, 0.7, 1.05)], ['Troponin', L.trop, /raised/.test(L.trop) ? 'hi' : ''],
-        ['Hb', L.hb.toFixed(1) + ' g/dL', f(L.hb, 12, 17)], ['WBC', L.wbc + ' ×10⁹/L', f(L.wbc, 4, 11)], ['Platelets', L.plt + ' ×10⁹/L', f(L.plt, 150, 400)], ['INR', L.inr.toFixed(1), f(L.inr, 0.8, 1.2)],
-        ['Creatinine', L.cr + ' µmol/L', f(L.cr, 50, 110)]].concat(L.fib !== undefined ? [['Fibrinogen', L.fib + ' g/L', f(L.fib, 2, 4)]] : []).concat(L.ddimer ? [['D-dimer', L.ddimer, 'hi']] : []) };
+      else if (t.id === 'glucose') res = { title: 'BSR (blood sugar)', rows: [['Glucose', gluTxt(L.glu), f(L.glu, 3.9, 10)]] };
       else res = { title: TESTS[t.id][0], text: cl ? (typeof cl === 'function' ? cl(S) : cl) : defaultClue(S, t.id) };
       say(res.title, 'result', TESTS[t.id][2], { res });
       if (TESTS[t.id][1]) sound('ping');
@@ -14046,8 +14060,8 @@ const EXTEND = [
     function giveDextrose() {
       const S = SIM, L = labValues(S);
       S.drugs.push({ n: 'dextrose', t: S.t });
-      if (L.glu < 4) { S.fix.glu = 7.2; say('Dextrose IV given — the glucose will be rechecked.', 'info', 'hina'); good('Treated hypoglycaemia'); }
-      else { say('Dextrose given.', 'info', 'hina'); if (!S.done.glucose && !S.done.gas) err('Dextrose without checking the glucose first — high glucose is harmful too', 3); }
+      if (L.glu < 4) { S.fix.glu = 7.2; say('Dextrose 25% IV given — the BSR will be rechecked.', 'info', 'hina'); good('Treated hypoglycaemia'); }
+      else { say('Dextrose given.', 'info', 'hina'); if (!S.done.glucose && !S.done.gas) err('Dextrose without checking the BSR first — high glucose is harmful too', 3); }
     }
 
     // ---------------------------------------------------------------- the clock
@@ -14096,7 +14110,7 @@ const EXTEND = [
         if (S.phase === 'rosc' && !S.post.gasBack && !S.tests.some(t => t.id === 'gas' && t.at >= S.roscAt) && S.t - S.roscAt >= 10) ask({ id: 'p_gas', who: 'bilal', q: 'Pulse is back. Any bloods?', opts: [
           ['Blood gas with electrolytes and glucose now', 1, 'After ROSC a gas guides ventilation (PaCO₂), oxygen, K⁺ and glucose.', () => orderTest('gas')],
           ['Not needed — he has a pulse', 0, 'Post-arrest care needs a gas: ventilation targets, potassium and glucose.', () => { say('I\'ll send one anyway — ICU will want it.', 'info', 'bilal'); orderTest('gas'); }]] });
-        if (S.phase === 'rosc' && postDone(S) && !S.fired.ho_icu) ask({ id: 'ho_icu', who: 'bilal', noScore: true, q: 'Post-arrest checklist done — BP ' + S.vit.sbp + '/' + S.vit.dbp + ', SpO₂ ' + S.vit.spo2 + '%. The ICU team is here. Hand over?',
+        if (S.phase === 'rosc' && postDone(S) && !S.fired.ho_icu) ask({ id: 'ho_icu', who: 'bilal', noScore: true, q: 'Post-arrest checklist done — BP ' + S.vit.sbp + '/' + S.vit.dbp + ', SpO₂ ' + S.vit.spo2 + '%. The ICU/CCU team is here to take over. Hand over?',
           opts: [['Hand over to ICU — finish the case', 1, '', () => finishRosc()], ['Not yet', 1, '']] });
       }
       if (S.phase === 'pre') {
@@ -14163,8 +14177,7 @@ const EXTEND = [
           S.checks.push({ t: S.t, rhythm: S.rhythm }); S.cycleStart = null;
           say('Rhythm check ' + S.checks.length + ' — hands off', 'event', 'sara', { ev: 'check' });
           if (S.mode === 'guided') say('The monitor shows ' + RHYTHM_NAME[S.rhythm] + '.', 'info', 'sara');
-          if (S.pocusAtCheck) { S.pocusAtCheck = false; orderTest('pocus'); }
-          if (S.mode !== 'guided') {
+              if (S.mode !== 'guided') {
             const right = SHOCKABLE[S.rhythm] ? (S.rhythm === 'vf' ? 0 : 1) : S.rhythm === 'asys' ? 2 : 3;
             const opts = ['Ventricular fibrillation', 'Pulseless / polymorphic VT', 'Asystole', 'Organised rhythm — check a pulse'];
             S.fired['rid' + S.checks.length] = false;
@@ -14189,6 +14202,7 @@ const EXTEND = [
         case 'airway':
           if (S.airway === 'ett' || S.airway === 'sga') break;
           if (arrest && SHOCKABLE[S.rhythm] && S.shocks < 2) say('If intubating would interrupt compressions, defer it until CPR and the first shocks have failed.', 'warn', 'ali');
+          if (!S.adv) { placeTube('ett'); break; }
           ask({ id: 'airwaytype' + S.t, who: 'ali', q: 'Which airway?', opts: [['Endotracheal tube, confirmed with waveform capnography', 1, 'Fine if you have the skill — waveform capnography confirms and monitors placement.', () => placeTube('ett')],
             ['Supraglottic airway', 1, 'Acceptable — choose by skill and setting.', () => placeTube('sga')], ['Keep bag-mask for now', 1, 'Bag-mask is acceptable during CPR (2025).']] });
           break;
@@ -14258,7 +14272,7 @@ const EXTEND = [
     }
     function placeTube(kind) {
       const S = SIM;
-      if (kind === 'ett' && (vparam('oesoph', false) || (S.mode !== 'guided' && S.rnd() < 0.18 && !S.fired.oe))) {
+      if (kind === 'ett' && S.adv && (vparam('oesoph', false) || (S.rnd() < 0.18 && !S.fired.oe))) {
         S.fired.oe = true; S.airway = 'oesoph'; S.capno = true;
         say('Tube in. Ventilating…', 'info', 'ali');
         ask({ id: 'oesoph', who: 'ali', q: 'Waveform capnography is completely flat and there is no chest rise. What now?', opts: [
@@ -14373,14 +14387,25 @@ const EXTEND = [
           return;
         case 'vagal': if (R === 'svt' && !arrest) { S.done.vagal = true; if (vparam('vagalWorks', false)) { S.rhythm = 'sinus'; S.vit.hr = 84; say('Modified Valsalva (strain 15 s, then legs raised): sinus rhythm 84!', 'good'); good('Vagal manoeuvre terminated SVT'); if (c.hooks && c.hooks.converted) c.hooks.converted(S, 'svt'); } else say('Modified Valsalva: brief slowing, then 186 again.', 'warn'); } else say('Vagal manoeuvres are for a stable regular narrow tachycardia.', 'warn'); return;
         case 'mag': if (needAccess()) return; drug('mag', 'Magnesium IV.'); if (c.hooks && c.hooks.mag) c.hooks.mag(S); else if (arrest) err('Routine magnesium in cardiac arrest isn\'t recommended', 5); else if (labValues(S).mg < 0.7) { S.fix.mg = 0.9; good('Replaced low magnesium'); } return;
-        case 'calcium': if (needAccess()) return; drug('calcium', 'IV calcium.'); if (c.hooks && c.hooks.calcium) c.hooks.calcium(S); else if (arrest) err('Routine calcium in cardiac arrest isn\'t recommended', 5); return;
-        case 'bicarb': if (needAccess()) return; drug('bicarb', 'Sodium bicarbonate IV.'); if (c.hooks && c.hooks.bicarb) c.hooks.bicarb(S); else if (arrest) err('Routine bicarbonate in cardiac arrest isn\'t recommended', 5); return;
+        case 'calcium': { if (needAccess()) return; drug('calcium', 'Calcium gluconate 10% IV.'); if (c.hooks && c.hooks.calcium) { c.hooks.calcium(S); return; }
+          const L = labValues(S), known = S.done.gas;
+          if (known && L.k > 6) { good('Calcium gluconate for hyperkalaemia'); say('Calcium protects the heart from the high K⁺ — now shift it: insulin + dextrose.', 'info', 'bilal'); }
+          else if (arrest) err(known ? 'Calcium with a normal K⁺ (' + L.k.toFixed(1) + ') — routine calcium in arrest isn\'t recommended' : 'Calcium without knowing the K⁺ — send a blood gas first', 4);
+          return; }
+        case 'bicarb': { if (needAccess()) return; drug('bicarb', 'Sodium bicarbonate IV.'); if (c.hooks && c.hooks.bicarb) { c.hooks.bicarb(S); return; }
+          const L = labValues(S);
+          if (!S.done.gas) err('Bicarbonate without a blood gas — check the pH first', 4);
+          else if (L.ph < 7.1 || L.k > 6.5) say('Bicarbonate for pH ' + L.ph.toFixed(2) + (L.k > 6.5 ? ' and K⁺ ' + L.k.toFixed(1) : '') + '. (2025: not routine in arrest — good CPR and ventilation fix most acidosis.)', 'info', 'bilal');
+          else err('Bicarbonate with pH ' + L.ph.toFixed(2) + ' — not needed; routine bicarbonate isn\'t recommended', 5);
+          return; }
         default:
           if (c.hooks && c.hooks.proc && c.hooks.proc(S, name, arg)) return;
           if (name === 'o2') { S.done.o2 = true; if (S.airway === 'none') S.airway = 'bvm'; say(arrest ? 'Bag-mask ventilation with 100% oxygen, 30:2.' : 'Oxygen on' + (S.vit.spo2 && S.vit.spo2 < 92 ? '; assisting breaths with the bag-mask.' : '.'), 'info', 'ali'); return; }
+          if (name === 'warm') { say(labValues(S).temp < 35 ? 'Warming started.' : 'Temperature ' + labValues(S).temp.toFixed(1) + ' °C — hypothermia isn\'t the cause.', 'info', 'hina'); return; }
+          if (name === 'cath') { say(S.phase === 'arrest' ? 'Cardiology informed — angiography once there is ROSC (ECPR in selected centres).' : 'Cardiology informed.', 'info', 'bilal'); return; }
           if (name === 'tvp') { say('Cardiology are coming — keep the patient perfused meanwhile.', 'info', 'bilal'); return; }
           if (name === 'ecpr') { say(vparam('ecpr', false) ? 'ECPR team activated.' : 'ECPR isn\'t available here — continue high-quality ACLS.', 'info', 'bilal'); return; }
-          if (['insulin', 'naloxone', 'lipid', 'lysis', 'blood', 'benzo', 'abx'].includes(name)) { if (name !== 'blood' && name !== 'abx' && needAccess()) return; drug(name, { insulin: 'Insulin + glucose IV.', naloxone: 'Naloxone IV.', lipid: '20% lipid emulsion IV.', lysis: 'Systemic fibrinolytic given.', blood: 'Fluids / blood running.', benzo: 'Benzodiazepine IV.', abx: 'Antibiotics + cultures.' }[name]); if (name === 'lysis' && arrest) say('After fibrinolysis, keep going: the best duration of CPR afterwards is unclear (2025) — usually much longer than usual.', 'info', 'bilal'); return; }
+          if (['insulin', 'naloxone', 'lipid', 'lysis', 'blood', 'benzo', 'abx'].includes(name)) { if (name !== 'blood' && name !== 'abx' && needAccess()) return; drug(name, { insulin: 'Regular insulin 10 units + dextrose IV.', naloxone: 'Naloxone IV.', lipid: '20% lipid emulsion IV.', lysis: 'Systemic fibrinolytic given.', blood: 'Fluids / blood running.', benzo: 'Benzodiazepine IV.', abx: 'Antibiotics + cultures.' }[name]); if (name === 'lysis' && arrest) say('After fibrinolysis, keep going: the best duration of CPR afterwards is unclear (2025) — usually much longer than usual.', 'info', 'bilal'); return; }
           if (['needle', 'pericardio', 'lud', 'delivery', 'stopmag', 'suction', 'trach'].includes(name)) { say('Nothing to gain from that here.', 'warn'); return; }
           if (['exam', 'pocus', 'abg', 'ecg12', 'history'].includes(name)) { orderTest(name === 'abg' ? 'gas' : name); return; }
       }
@@ -14410,21 +14435,21 @@ const EXTEND = [
         if (!S.checks.length && !S.cpr) return 'Start CPR';
         if (!S.checks.length && S.cpr && S.t - S.firstCprAt > 8) return 'Rhythm check (pads are on)';
         if (!S.cpr) return 'Back on the chest — start CPR';
-        if (!S.access && !S.accessPending) return 'IV access (Airway & access; IO if it fails)';
+        if (!S.access && !S.accessPending) return 'IV access (Airway tab; IO if it fails)';
         const seen = seenRhythm(S);
         if (!SHOCKABLE[seen] && !S.epiTimes.length && S.access) return 'Epinephrine 1 mg now (Drugs)';
         if (SHOCKABLE[seen] && S.shocks >= 2 && !S.epiTimes.length && S.access) return 'Epinephrine 1 mg (Drugs)';
         if (SHOCKABLE[seen] && S.shocks >= 3 && !S.anti.length && S.access) return 'Amiodarone 300 mg or lidocaine (Drugs)';
         const last = S.epiTimes[S.epiTimes.length - 1];
         if (last !== undefined && S.t - last > 200 && S.access) return 'Epinephrine due (every 3–5 min)';
-        if (!S.causeFixed && c.cause) return 'Find the cause — Tests & exam (H\'s & T\'s)';
+        if (!S.causeFixed && c.cause) return 'Find the cause — examine, history, gas, then the H\'s & T\'s tab';
         if (SHOCKABLE[seen] && !S.charged && S.charging === null && S.cycleStart !== null && S.t - S.cycleStart >= 100) return 'Charge now, while compressions continue';
         if (S.cycleStart !== null && S.t - S.cycleStart >= 115) return 'Rhythm check — 2 minutes';
         return 'Good CPR — skip ahead to the 2-minute check';
       }
-      if (S.phase === 'rosc') return !S.post.gasBack ? 'Send a blood gas (Tests) and work through the questions' : 'Work through the post-ROSC questions';
+      if (S.phase === 'rosc') return !S.post.gasBack ? 'Answer the team; send a blood gas (Tests)' : 'Work through the post-ROSC questions';
       if (S.phase === 'pre' && c.stable && c.stable.ok(S)) return 'Stable — hand over';
-      return 'Is it stable? Check the BP, the rhythm, and look for the cause';
+      return 'Treat by the algorithm: unstable → shock/pace; stable → drugs';
     }
 
     // ---------------------------------------------------------------- debrief
@@ -14510,7 +14535,7 @@ const EXTEND = [
     // ---------------------------------------------------------------- the code screen (full screen, like a game)
     // Layout: stages · monitor · "what's happening" · the team · the running record · action dock.
     // Only the parts that change are redrawn, so taps are never lost to a re-render.
-    const SIM_TABS = [['defib', 'Defib & pacing'], ['drugs', 'Drugs'], ['airway', 'Airway & access'], ['tests', 'Tests & exam'], ['proc', 'Procedures']];
+    const SIM_TABS = [['defib', 'Defib'], ['drugs', 'Drugs'], ['tests', 'Tests'], ['causes', 'H\'s & T\'s'], ['airway', 'Airway']];
     const setH = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } };
     const OUTCOME = { good: ['Survived', 'ok', '❤️'], uncertain: ['Survived to ICU', 'mid', '🏥'], poor: ['Survived — poor neurological outcome', 'low', '🏥'], stable: ['Stabilised and handed over', 'ok', '✅'],
       worse: ['Deteriorated', 'low', '⚠️'], died: ['Died', 'low', '🕯️'], stopped: ['Resuscitation stopped', 'low', '🕯️'], ecpr: ['Transferred for ECPR', 'mid', '🚑'], ended: ['Ended early', 'mid', '⏹'] };
@@ -14522,10 +14547,10 @@ const EXTEND = [
           <button type="button" class="sim-ic" data-exit="1" aria-label="Leave the case">✕</button>
           <div class="sim-stages" aria-label="Stage"></div>
           <button type="button" class="sim-ic" data-snd="1" aria-label="Sound on or off"></button>
-          ${S.mode !== 'exam' ? '<button type="button" class="sim-ic" data-pz="1" aria-label="Pause"></button>' : ''}
+          <button type="button" class="sim-ic" data-pz="1" aria-label="Pause"></button>
         </div>
         <div class="sim-monitor">
-          <div class="sim-mon-top"><span class="sim-title">${S.blind ? 'Test case' : esc(c.title)}</span><span class="sim-mode">${S.mode === 'guided' ? 'Guided' : S.mode === 'exam' ? 'Exam' : 'Standard'}</span></div>
+          <div class="sim-mon-top"><span class="sim-title">${S.blind ? 'Test case' : esc(c.title)}</span><span class="sim-mode">${S.mode === 'guided' ? 'Guided' : S.mode === 'exam' ? 'Advanced' : 'Core'}</span></div>
           <canvas class="sim-ecg" aria-label="ECG monitor"></canvas>
           <div class="sim-vitals"></div>
         </div>
@@ -14635,22 +14660,28 @@ const EXTEND = [
     function actionsHtml(S, tab) {
       const arrest = S.phase === 'arrest', sp = S.c.special || [], awake = !arrest && S.conscious !== 'unresponsive';
       const tst = (id, label) => { const p = S.tests.find(t => t.id === id && !t.done), d = S.tests.some(t => t.id === id && t.done);
-        return `<button class="btn sim-btn ${p ? 'pending' : d ? 'done' : ''}" type="button" data-act="test" data-arg="${id}"${p ? ' disabled' : ''}>${p ? '⏳ ' : d ? '✓ ' : ''}${label}${TESTS[id][1] >= 30 && !p && !d ? `<small>${TESTS[id][1] >= 60 ? Math.round(TESTS[id][1] / 60) + ' min' : TESTS[id][1] + ' s'}</small>` : ''}</button>`; };
+        return `<button class="btn sim-btn ${p ? 'pending' : d ? 'done' : ''}" type="button" data-act="test" data-arg="${id}"${p ? ' disabled' : ''}>${p ? '⏳ ' : d ? '✓ ' : ''}${label}${TESTS[id][1] && !p ? `<small>${d ? 'repeat · ' : ''}${TESTS[id][1] >= 60 ? Math.round(TESTS[id][1] / 60) + ' min' : TESTS[id][1] + ' s'}</small>` : ''}</button>`; };
       if (tab === 'defib') return `<div class="sim-energy">${[50, 100, 120, 150, 200, 360].map(j => `<button type="button" class="sr-tab ${S.energy === j ? 'active' : ''}" data-act="energy" data-arg="${j}">${j} J</button>`).join('')}</div>`
         + (S.pads ? '' : B('pads', 'Attach pads', 'btn-primary')) + B('sync', S.sync ? 'Sync: ON' : 'Sync: OFF', S.sync ? 'btn-warn' : '') + (S.charged || S.charging !== null ? B('disarm', 'Dump the charge') : '')
         + (awake ? B('sedate', S.sedated ? 'Sedated ✓' : 'Sedation + analgesia', '', undefined, S.sedated) : '')
         + (!arrest ? '<div class="sim-sub">Transcutaneous pacing · 70/min</div>' + [50, 70, 90, 110].map(mA => B('tcp', mA + ' mA', S.tcp.on && S.tcp.mA === mA ? 'btn-primary' : '', mA)).join('') : '');
-      if (tab === 'drugs') return (arrest ? B('epi', 'Epinephrine 1 mg') + B('amio', 'Amiodarone ' + (S.anti.length ? '150' : '300') + ' mg') + B('lido', 'Lidocaine') :
-          B('atropine', 'Atropine 1 mg') + B('adenosine', 'Adenosine ' + (S.adenosine ? '12' : '6') + ' mg') + B('amio', 'Amiodarone 150 mg / 10 min') + B('procain', 'Procainamide') + B('ccb', 'Diltiazem / verapamil') + B('bb', 'IV β-blocker') + B('digoxin', 'Digoxin') + B('dopa', 'Dopamine infusion') + B('epiinf', 'Epinephrine infusion') + B('epi', 'Epinephrine 1 mg IV push'))
-        + '<div class="sim-sub">Causes &amp; electrolytes</div>' + B('mag', 'Magnesium') + B('calcium', 'Calcium') + B('bicarb', 'Sodium bicarbonate') + B('insulin', 'Insulin + glucose') + B('dextrose', 'Dextrose (for low glucose)') + (!arrest ? B('kcl', 'Potassium (slow IV)') : '')
-        + B('naloxone', 'Naloxone') + B('lipid', 'Lipid emulsion 20%') + B('lysis', 'Fibrinolytic') + B('benzo', 'Benzodiazepine') + B('blood', 'Fluids / blood') + B('abx', 'Antibiotics');
-      if (tab === 'airway') return B('o2', 'Oxygen / bag-mask ventilation') + B('airway', S.airway === 'ett' ? 'ETT ✓' : S.airway === 'sga' ? 'SGA ✓' : 'Advanced airway') + B('iv', S.access === 'iv' ? 'IV ✓' : S.accessPending && S.accessPending.type === 'iv' ? 'IV going in…' : 'IV access') + B('io', S.access === 'io' ? 'IO ✓' : S.accessPending && S.accessPending.type === 'io' ? 'IO going in…' : 'IO access')
-        + (sp.includes('trach') ? B('trach', 'Tracheostomy: suction / change tube') : '') + (sp.includes('suction') ? B('suction', 'Suction airway') : '');
-      if (tab === 'tests') return '<div class="sim-sub">Look &amp; ask — instant</div>' + tst('exam', 'Examine') + tst('history', 'History / notes')
-        + '<div class="sim-sub">Bedside — seconds</div>' + tst('glucose', 'Bedside glucose') + tst('temp', 'Temperature') + tst('pocus', arrest ? 'Ultrasound (at the rhythm check)' : 'Ultrasound (POCUS)')
-        + '<div class="sim-sub">Results take time</div>' + tst('gas', 'Blood gas + electrolytes') + tst('ecg12', '12-lead ECG') + tst('labs', 'Lab bloods (Mg, troponin, FBC, INR)') + tst('cxr', 'Chest X-ray');
-      if (tab === 'proc') return B('vagal', 'Vagal manoeuvre (modified Valsalva)') + B('needle', 'Needle / finger decompression') + B('pericardio', 'Pericardiocentesis') + B('lud', 'Left uterine displacement') + B('delivery', 'Resuscitative delivery') + B('stopmag', 'Stop magnesium infusion') + B('tvp', 'Call cardiology / transvenous pacing') + B('ecpr', 'Call ECPR / ECMO team')
-        + (arrest ? '<div class="sim-sub">Team leader</div>' + B('stop', 'Stop the resuscitation', 'btn-danger') : '');
+      if (tab === 'drugs') {
+        const A = S.adv;
+        return (arrest ? B('epi', 'Epinephrine 1 mg') + B('amio', 'Amiodarone ' + (S.anti.length ? '150' : '300') + ' mg') + (A ? B('lido', 'Lidocaine') : '')
+            : B('vagal', 'Vagal manoeuvre (modified Valsalva)') + B('atropine', 'Atropine 1 mg') + B('adenosine', 'Adenosine ' + (S.adenosine ? '12' : '6') + ' mg') + B('amio', 'Amiodarone 150 mg / 10 min') + B('ccb', 'Diltiazem / verapamil') + B('bb', 'IV β-blocker')
+              + B('dopa', 'Dopamine infusion') + B('epiinf', 'Epinephrine infusion') + (A ? B('procain', 'Procainamide') + B('digoxin', 'Digoxin') + B('epi', 'Epinephrine 1 mg IV push') : ''))
+          + '<div class="sim-sub">Electrolytes &amp; sugar</div>' + B('calcium', 'Calcium gluconate 10%') + B('insulin', 'Insulin + dextrose') + B('dextrose', 'Dextrose 25% (low BSR)') + B('bicarb', 'Sodium bicarbonate') + B('mag', 'Magnesium sulfate') + (!arrest ? B('kcl', 'Potassium (slow IV)') : '')
+          + '<div class="sim-sub">Other</div>' + B('naloxone', 'Naloxone') + B('blood', 'Fluids / blood') + (!arrest ? B('abx', 'Antibiotics') : '') + (A ? B('benzo', 'Benzodiazepine') + B('lipid', 'Lipid emulsion 20%') : '');
+      }
+      if (tab === 'airway') return B('o2', 'Oxygen / bag-mask') + B('airway', S.airway === 'ett' ? 'Intubated ✓' : S.airway === 'sga' ? 'SGA ✓' : 'Intubate (advanced airway)')
+        + (S.adv ? B('iv', S.access === 'iv' ? 'IV ✓' : S.accessPending && S.accessPending.type === 'iv' ? 'IV going in…' : 'IV access') + B('io', S.access === 'io' ? 'IO ✓' : S.accessPending && S.accessPending.type === 'io' ? 'IO going in…' : 'IO access') : '')
+        + (sp.includes('trach') ? B('trach', 'Tracheostomy: suction / change tube') : '');
+      if (tab === 'tests') return tst('glucose', 'BSR (blood sugar)') + tst('gas', 'Blood gas + electrolytes') + tst('exam', 'Examine') + tst('history', 'History / notes') + (S.adv ? tst('ecg12', '12-lead ECG') : '');
+      if (tab === 'causes') return '<div class="sim-sub">Reversible causes — treat the one you find</div>'
+        + B('blood', 'Hypovolaemia → fluids / blood') + B('o2', 'Hypoxia → oxygen, ventilate') + B('bicarb', 'H⁺ (acidosis) → bicarbonate') + B('calcium', 'Hyperkalaemia → calcium gluconate') + B('warm', 'Hypothermia → warm')
+        + B('needle', 'Tension pneumothorax → needle decompression') + B('pericardio', 'Tamponade → pericardiocentesis') + B('naloxone', 'Toxins (opioids) → naloxone') + B('lysis', 'Thrombosis (PE) → fibrinolytic') + B('cath', 'Thrombosis (coronary) → call cardiology')
+        + (sp.includes('lud') ? '<div class="sim-sub">Pregnancy</div>' + B('lud', 'Left uterine displacement') + B('delivery', 'Resuscitative delivery') + (S.c.id === 'pregnancy' ? B('stopmag', 'Stop the magnesium infusion') : '') : '')
+        + '<div class="sim-sub">Help &amp; team leader</div>' + (!arrest ? B('tvp', 'Call cardiology (transvenous pacing)') : B('ecpr', 'Call ECPR / ECMO team') + B('stop', 'Stop the resuscitation', 'btn-danger'));
       return '';
     }
     function feedItem(l) {
@@ -14717,7 +14748,7 @@ const EXTEND = [
       const q = typeof d.q === 'function' ? d.q() : d.q;
       if (!d.noScore) {
         S.decisions.push({ q, chosen: o[0], good: !!o[1], why: o[2], rid: !!d.rid, pts: d.pts });
-        say((o[1] ? '✓ ' : '✗ ') + o[0] + (o[2] && (!o[1] || S.mode !== 'exam') ? ' — ' + o[2] : ''), o[1] ? 'good' : 'err', 'sys');
+        say((o[1] ? '✓ ' : '✗ ') + o[0] + (o[2] ? ' — ' + o[2] : ''), o[1] ? 'good' : 'err', 'sys');
       }
       if (typeof o[3] === 'function') o[3]();
       if (SIM && !SIM.ended) { vitals(); renderSimUI(); }
@@ -14820,7 +14851,7 @@ const EXTEND = [
     }
     // a random case, weighted towards ones you haven't played or did badly on
     function testMe(mode) {
-      const st = aclsStore.cases || {}, pool = ACLS_CASES.filter(c => !aclsView.filter || c.group === aclsView.filter);
+      const st = aclsStore.cases || {}, pool = ACLS_CASES.filter(c => (!aclsView.filter || c.group === aclsView.filter) && (mode === 'exam' || !c.adv));
       const w = pool.map(c => { const r = st[c.id]; return !r ? 4 : r.best < 75 ? 3 : r.seen.length < (c.variants || []).length ? 2 : 1; });
       let x = Math.random() * w.reduce((a, b) => a + b, 0), pick = pool[0];
       for (let i = 0; i < pool.length; i++) { if ((x -= w[i]) < 0) { pick = pool[i]; break; } }
@@ -14859,6 +14890,7 @@ const EXTEND = [
       if (!nav) return;
       // a real ECG inside the daily session still belongs to Today (no Practice tab, no sub-tabs)
       const cur = NAV_OF[appMode];
+      if (cur) setTimeout(() => { try { if (localStorage.getItem('ecgStudio.welcome.v1') && !document.querySelector('#welcomeModal.open')) tabTip(cur.id); } catch (e) {} }, 400);
       nav.innerHTML = NAV.map(n => `<button class="app-nav-btn ${cur && cur.id === n.id ? 'active' : ''}" type="button" data-nav="${n.id}" aria-label="${n.label}" ${cur && cur.id === n.id ? 'aria-current="page"' : ''}>${svgIcon(n.id)}<span>${n.label}</span></button>`).join('');
       nav.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => goNav(b.dataset.nav));
       const sub = document.getElementById('subNav');
@@ -15393,26 +15425,9 @@ const EXTEND = [
     }
 
     // =========================================================================
-    // v14 FIRST-TIME WELCOME — three short screens; Back or ✕ closes; Settings can show it again
+    // v21 FIRST-TIME WELCOME — one question with four answers; Back or ✕ closes; Settings can show it again
     // =========================================================================
     const WELCOME_KEY = 'ecgStudio.welcome.v1';
-    const WELCOME = [
-      { h: 'Welcome to ECG Atlas', b: `<p>Look up any ECG pattern in seconds, learn to read ECGs properly, practise on hundreds of real ECGs, and run cardiac-arrest simulations.</p>
-          <p class="muted">Made for doctors in training. It works offline once installed. It is a learning tool, not for clinical decisions.</p>` },
-      { h: 'Five tabs at the bottom', b: `<ul class="wl-tabs">
-          <li>${svgIcon('home')}<div><strong>Home</strong> — the ECG Atlas: criteria, look-alikes and a real example for 52 common patterns (LBBB, STEMI equivalents, LVH…).</div></li>
-          <li>${svgIcon('learn')}<div><strong>Learn</strong> — the course from the basics to expert patterns, flashcards, and the live rhythm simulator.</div></li>
-          <li>${svgIcon('practice')}<div><strong>Practice</strong> — your 15-minute daily session, real ECGs to read and get marked on, and the simulated-strip quiz.</div></li>
-          <li>${svgIcon('acls')}<div><strong>ACLS</strong> — run a code: random cases with a live monitor, shocks, drugs and real endings, plus the 2025 algorithms and drills.</div></li>
-          <li>${svgIcon('library')}<div><strong>More</strong> — the full LITFL notes, quick review, side-by-side comparisons and bedside tools (QTc…).</div></li></ul>` },
-      { h: 'Good to know', b: `<ul class="wl-tips">
-          <li><strong>‹ Back</strong> (top left) or swiping back always takes you one step back.</li>
-          <li><strong>Search</strong> (top right) finds any topic, note or case.</li>
-          <li>When you read a real ECG: <strong>look, tap what you see, then Check</strong> — you get marked and shown where to look.</li>
-          <li>Your progress stays <strong>on this phone</strong>. Back it up in Settings ⚙ before changing phones.</li>
-          <li>Add it to your home screen and save the ECGs for offline use in Settings ⚙.</li></ul>` }
-    ];
-    let wlStep = 0;
     function showWelcome() {
       let m = document.getElementById('welcomeModal');
       if (!m) {
@@ -15424,21 +15439,36 @@ const EXTEND = [
         OV_ORDER.unshift('welcomeModal');
         ovObserver.observe(m, { attributes: true, attributeFilter: ['class'] });
       }
-      wlStep = 0; drawWelcome(); m.classList.add('open');
+      drawWelcome(); m.classList.add('open');
     }
     function closeWelcome() {
       try { localStorage.setItem(WELCOME_KEY, '1'); } catch (e) {}
       const m = document.getElementById('welcomeModal'); if (m) m.classList.remove('open');
     }
+    // v21: one screen, one question — "What do you want right now?" — then straight there
+    const WL_CHOICES = [['home', 'Look up a pattern', 'Criteria for LBBB, STEMI equivalents, blocks, LVH… in seconds'], ['learn', 'Learn ECGs from the start', 'Short lessons, from the paper and leads up'],
+      ['practice', 'Practise reading ECGs', 'Real ECGs and quizzes, marked for you'], ['acls', 'Run an ACLS code', 'Cardiac-arrest simulations: shock or not, drugs, electrolytes']];
     function drawWelcome() {
-      const card = document.querySelector('#welcomeModal .welcome-card'), w = WELCOME[wlStep], last = wlStep === WELCOME.length - 1;
-      card.innerHTML = `<div class="modal-head"><span class="muted">${wlStep + 1} of ${WELCOME.length}</span><button class="btn" type="button" data-wl="skip">${last ? '✕ Close' : 'Skip'}</button></div>
-        <h2 class="wl-title">${w.h}</h2><div class="wl-body">${w.b}</div>
-        <div class="wl-dots">${WELCOME.map((_, k) => `<i class="${k === wlStep ? 'on' : ''}"></i>`).join('')}</div>
-        <div class="wl-nav">${wlStep ? '<button class="btn" type="button" data-wl="prev">← Back</button>' : '<span></span>'}<button class="btn btn-primary" type="button" data-wl="next">${last ? 'Start learning →' : 'Next →'}</button></div>`;
+      const card = document.querySelector('#welcomeModal .welcome-card');
+      card.innerHTML = `<div class="modal-head"><span class="muted">ECG Atlas</span><button class="btn" type="button" data-wl="skip">✕</button></div>
+        <h2 class="wl-title">What do you want right now?</h2>
+        <div class="wl-choose">${WL_CHOICES.map(([id, t, d]) => `<button class="panel wl-pick" type="button" data-wlgo="${id}">${svgIcon(id)}<span><strong>${t}</strong><span class="muted">${d}</span></span></button>`).join('')}</div>
+        <p class="muted wl-note">You can switch any time with the tabs at the bottom. A learning tool — not for clinical decisions.</p>`;
       card.querySelector('[data-wl="skip"]').onclick = closeWelcome;
-      card.querySelector('[data-wl="next"]').onclick = () => { if (last) { closeWelcome(); } else { wlStep++; drawWelcome(); } };
-      const pv = card.querySelector('[data-wl="prev"]'); if (pv) pv.onclick = () => { wlStep--; drawWelcome(); };
+      card.querySelectorAll('[data-wlgo]').forEach(b => b.onclick = () => { closeWelcome(); setTimeout(() => goNav(b.dataset.wlgo), 60); });
+    }
+    // a one-line tip the first time each tab is opened
+    const TAB_TIPS = { home: 'Search, or tap a pattern for its criteria, look-alikes and a real ECG.', learn: 'Tap Continue — each lesson takes a few minutes.',
+      practice: 'Daily is a 15-minute mix. Real ECGs: look, tap what you see, then Check.', acls: 'Tap Test me for a random code. New to ACLS? Choose Guided first.', library: 'Notes, quick review, side-by-side comparisons and bedside tools.' };
+    function tabTip(id) {
+      let seen = {}; try { seen = JSON.parse(localStorage.getItem('ecgStudio.tips') || '{}'); } catch (e) {}
+      if (!TAB_TIPS[id] || seen[id]) return;
+      seen[id] = 1; try { localStorage.setItem('ecgStudio.tips', JSON.stringify(seen)); } catch (e) {}
+      const old = document.getElementById('tabTip'); if (old) old.remove();
+      const t = document.createElement('div'); t.id = 'tabTip'; t.className = 'upd-toast tab-tip';
+      t.innerHTML = `<span>💡 ${TAB_TIPS[id]}</span><button class="btn" type="button" aria-label="Close tip">OK</button>`;
+      document.body.appendChild(t);
+      const bye = () => t.remove(); t.querySelector('button').onclick = bye; setTimeout(bye, 9000);
     }
     // Settings: show it again
     const _v14RenderSettings = renderSettings;
@@ -15455,7 +15485,7 @@ const EXTEND = [
         });
       }
       if (host && !host.querySelector('#wlAgain')) {
-        host.insertAdjacentHTML('beforeend', '<div class="panel set-card"><h3>Getting started</h3><p class="muted">A three-screen tour of the app and its five tabs.</p><button class="btn" type="button" id="wlAgain">Show the welcome again</button></div>');
+        host.insertAdjacentHTML('beforeend', '<div class="panel set-card"><h3>Getting started</h3><p class="muted">The first-launch question: what do you want right now?</p><button class="btn" type="button" id="wlAgain">Show it again</button></div>');
         document.getElementById('wlAgain').onclick = showWelcome;
       }
     };
