@@ -667,6 +667,12 @@
 
     // ---------------------------------------------------------------- sound and effects (sound is optional, off by default)
     let actx = null;
+    // phones only allow sound after a tap: create/resume the audio engine on the first tap in the code screen
+    function unlockAudio() {
+      if (!simSound) return;
+      try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state !== 'running') actx.resume();
+        const b = actx.createBuffer(1, 1, 22050), src = actx.createBufferSource(); src.buffer = b; src.connect(actx.destination); src.start(0); } catch (e) {}
+    }
     function sound(kind) {
       if (!simSound) return;
       try {
@@ -675,7 +681,7 @@
         const t0 = actx.currentTime;
         const tone = (f, at, d, vol, type, f2) => {
           const o = actx.createOscillator(), g = actx.createGain(); o.type = type || 'sine'; o.connect(g); g.connect(actx.destination);
-          o.frequency.setValueAtTime(f, t0 + at); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + at + d);
+          vol = Math.min(0.6, vol * 3); o.frequency.setValueAtTime(f, t0 + at); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + at + d);
           g.gain.setValueAtTime(0.0001, t0 + at); g.gain.exponentialRampToValueAtTime(vol, t0 + at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + d);
           o.start(t0 + at); o.stop(t0 + at + d + 0.02);
         };
@@ -716,7 +722,7 @@
       worse: ['Deteriorated', 'low', '⚠️'], died: ['Died', 'low', '🕯️'], stopped: ['Resuscitation stopped', 'low', '🕯️'], ecpr: ['Transferred for ECPR', 'mid', '🚑'], ended: ['Ended early', 'mid', '⏹'] };
     function renderSim(host) {
       const S = SIM, c = S.c;
-      simSound = !!aclsStore.sound;
+      simSound = aclsStore.sound !== false;   // on by default
       host.innerHTML = `<div class="sim2 mode-${S.mode}">
         <div class="sim-head">
           <button type="button" class="sim-ic" data-exit="1" aria-label="Leave the case">✕</button>
@@ -747,6 +753,7 @@
     function onSimClick(e) {
       const b = e.target.closest('button'); const S = SIM;
       if (!b || b.disabled || !S) return;
+      unlockAudio();
       const d = b.dataset;
       if (d.dec !== undefined) { const q = S.pending.find(x => x.id === d.dec); if (q) answer(q, +d.k); return; }
       if (d.act) { const a = d.arg; act(d.act, a === undefined ? undefined : (/^\d+$/.test(a) ? +a : a)); return; }
