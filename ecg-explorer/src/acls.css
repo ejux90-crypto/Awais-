@@ -256,3 +256,4 @@
     .num-card { padding: 4px 12px; }
     .num-row { display: grid; grid-template-columns: minmax(110px, 34%) 1fr; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; line-height: 1.4; }
     .num-row:last-child { border-bottom: 0; } .num-row b { font-size: 13.5px; }
+    .acls-testme, .acls-testme:hover { background: #dc2626 !important; border-color: #dc2626 !important; color: #fff !important; }

@@ -108,3 +108,9 @@
     @media (min-width: 721px) { .upd-toast { left: auto; right: 20px; bottom: 20px; max-width: 420px; } }
     #view-quiz .rhythm-title-row h2, #view-compare .panel > h2:first-child, #view-compare h2 { font-size: var(--fs-2xl) !important; font-weight: 800; letter-spacing: -0.015em; }
     #view-studio .rhythm-title, #view-studio h1 { font-size: var(--fs-xl) !important; font-weight: 800; letter-spacing: -0.01em; }
+
+    /* ---------- the ACLS tab is red: an emergency section, easy to find ---------- */
+    .app-nav-btn[data-nav="acls"] { color: #ef4444; }
+    .app-nav-btn[data-nav="acls"]:hover { color: #ef4444; background: color-mix(in srgb, #ef4444 10%, transparent); }
+    .app-nav-btn[data-nav="acls"].active { color: #fff; background: #dc2626 !important; border-color: #dc2626 !important; }
+    html[data-theme="paper"] .app-nav-btn[data-nav="acls"]:not(.active) { color: #dc2626; }

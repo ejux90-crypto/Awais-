@@ -173,8 +173,8 @@
       const modeBtn = (m, l) => `<button type="button" class="sub-btn ${mode === m ? 'active' : ''}" data-mode="${m}">${l}</button>`;
       host.innerHTML = aclsTabs('test') + `
         <div class="panel acls-test">
-          <h2>ACLS</h2>
-          <p class="muted">Run a code: a random patient, a live monitor and a team of four. Name the rhythm, decide shock or not, give the drugs, check the BSR and a blood gas, fix the cause, and hand over. The clock pauses whenever the team asks you something, and every case ends on screen.</p>
+          <h2>Run a code</h2>
+          <p class="muted">A random patient, a live monitor and your team: name the rhythm, shock or not, drugs, BSR and gas, fix the cause, hand over. The clock pauses when the team asks you something.</p>
           <button class="btn btn-primary acls-testme" type="button" data-test="1">🎲 Test me — random case</button>
           <div class="acls-mode"><span class="muted">Level</span>${modeBtn('guided', 'Guided')}${modeBtn('standard', 'Core')}${modeBtn('exam', 'Advanced')}</div>
           <p class="muted acls-modehelp">${mode === 'guided' ? 'Guided: the next step is shown and the rhythms are named for you.' : mode === 'exam' ? 'Advanced: every option — IV/IO access, airway choices, more drugs and the specialist cases (pregnancy, toxicology, tracheostomy).' : 'Core: the initial ACLS a medicine resident runs — recognise the rhythm, shock or not, drugs, BSR and a blood gas with electrolytes. The IV is already in.'}</p>
