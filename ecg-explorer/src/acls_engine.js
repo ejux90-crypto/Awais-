@@ -681,7 +681,7 @@
         const t0 = actx.currentTime;
         const tone = (f, at, d, vol, type, f2) => {
           const o = actx.createOscillator(), g = actx.createGain(); o.type = type || 'sine'; o.connect(g); g.connect(actx.destination);
-          vol = Math.min(0.6, vol * 3); o.frequency.setValueAtTime(f, t0 + at); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + at + d);
+          vol = Math.min(0.2, vol * (kind === 'click' || kind === 'beat' ? 0.9 : 1.2)); o.frequency.setValueAtTime(f, t0 + at); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + at + d);
           g.gain.setValueAtTime(0.0001, t0 + at); g.gain.exponentialRampToValueAtTime(vol, t0 + at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + d);
           o.start(t0 + at); o.stop(t0 + at + d + 0.02);
         };
@@ -722,7 +722,7 @@
       worse: ['Deteriorated', 'low', '⚠️'], died: ['Died', 'low', '🕯️'], stopped: ['Resuscitation stopped', 'low', '🕯️'], ecpr: ['Transferred for ECPR', 'mid', '🚑'], ended: ['Ended early', 'mid', '⏹'] };
     function renderSim(host) {
       const S = SIM, c = S.c;
-      simSound = aclsStore.sound !== false;   // on by default
+      simSound = aclsStore.sound !== false;   // on by default, at a low level; the speaker icon turns it off
       host.innerHTML = `<div class="sim2 mode-${S.mode}">
         <div class="sim-head">
           <button type="button" class="sim-ic" data-exit="1" aria-label="Leave the case">✕</button>
@@ -763,7 +763,7 @@
       if (d.pz) { S.running = !S.running; renderSimUI(); return; }
       if (d.exit) { if (S.ended || confirm('Leave this case? It won\'t be scored.')) { stopSimLoop(); aclsGo({ screen: 'hub' }, '#/acls', true); } return; }
       if (d.debrief) { showDebrief(); return; }
-      if (d.again) { newRun(S.c, S.mode, { blind: S.blind }); simTab = ''; renderAcls(); return; }
+      if (d.again) { const lm = S.learnMod; newRun(S.c, S.mode, { blind: S.blind }); SIM.learnMod = lm; simTab = ''; renderAcls(); return; }
     }
     function fastForward() {
       const S = SIM; if (!S || S.ended || S.pending.length) return;
@@ -1013,6 +1013,7 @@
     function renderOutcome(host) {
       const S = SIM, c = S.c, r = debrief(S), o = OUTCOME[S.outcome.kind] || OUTCOME.ended;
       const st = aclsStore.cases = aclsStore.cases || {}; const rec = st[c.id] = st[c.id] || { plays: 0, best: 0, seen: [] };
+      if (!S.saved && S.learnMod && S.outcome.kind !== 'ended') { learnRec(S.learnMod).done = 1; }
       if (!S.saved) { S.saved = true; rec.plays++; rec.best = Math.max(rec.best, r.score); if (!rec.seen.includes(S.v.id)) rec.seen.push(S.v.id); rec.last = S.outcome.kind; aclsSave(); }
       const line = (l) => l.res ? l.res.title + ': ' + (l.res.rows ? l.res.rows.map(x => x[0] + ' ' + x[1]).join(', ') : l.res.text) : l.msg;
       host.innerHTML = `<div class="panel acls-debrief">
@@ -1022,13 +1023,16 @@
         <div class="deb-score ${r.score >= 80 ? 'ok' : r.score >= 60 ? 'mid' : 'low'}">${r.score}% <span class="stars">${'★'.repeat(r.stars)}${'☆'.repeat(3 - r.stars)}</span></div>
         <h3>Checklist</h3><ul class="deb-list">${r.items.map(i => `<li class="${i.ok ? 'ok' : 'bad'}">${i.ok ? '✓' : '✗'} ${esc(i.text)}</li>`).join('') || '<li class="muted">—</li>'}</ul>
         ${S.errors.length ? `<h3>Errors</h3><ul class="deb-list">${S.errors.map(e => `<li class="bad"><span class="muted">${fmt(e.t)}</span> ${esc(e.msg)}</li>`).join('')}</ul>` : ''}
+        ${reviseLinks(r.items.filter(i => !i.ok).map(i => i.text).concat(S.errors.map(e => e.msg)))}
         <h3>Teaching points</h3><ul class="deb-list">${c.learn.map(l => `<li>${esc(l)}</li>`).join('')}</ul>
         <div class="set-row">${(c.algos || []).map(a => `<button class="cat-chip" type="button" data-algo="${a}">Algorithm: ${esc(ALGOS[a].name)} →</button>`).join('')}</div>
         <details><summary>Full timeline</summary><ul class="deb-time">${S.log.map(l => `<li class="log-${l.kind}"><span class="muted">${fmt(l.t)}</span> ${l.who && TEAM[l.who] ? '<b>' + esc(TEAM_SHORT[l.who]) + ':</b> ' : ''}${esc(line(l))}</li>`).join('')}</ul></details>
-        <div class="set-row deb-actions"><button class="btn btn-primary" type="button" data-again="1">Play this case again</button><button class="btn" type="button" data-test="1">🎲 Another random case</button><button class="btn" type="button" data-hub="1">ACLS home</button></div></div>`;
-      host.querySelector('[data-again]').onclick = () => { newRun(c, S.mode, { blind: S.blind }); simTab = ''; aclsGo({ screen: 'sim' }, '#/acls/sim/' + c.id, true); };
+        <div class="set-row deb-actions">${S.learnMod ? `<button class="btn btn-primary" type="button" data-backmod="1">← Back to the module</button>` : ''}<button class="btn ${S.learnMod ? '' : 'btn-primary'}" type="button" data-again="1">Play this case again</button><button class="btn" type="button" data-test="1">🎲 Another random case</button><button class="btn" type="button" data-hub="1">ACLS home</button></div></div>`;
+      host.querySelector('[data-again]').onclick = () => { const lm = S.learnMod; newRun(c, S.mode, { blind: S.blind }); SIM.learnMod = lm; simTab = ''; aclsGo({ screen: 'sim' }, '#/acls/sim/' + c.id, true); };
       host.querySelector('[data-test]').onclick = () => testMe(S.mode);
       host.querySelector('[data-hub]').onclick = () => aclsGo({ screen: 'hub' }, '#/acls', true);
+      const bm = host.querySelector('[data-backmod]'); if (bm) bm.onclick = () => openModule(S.learnMod, 'try');
+      host.querySelectorAll('[data-revise]').forEach(b => b.onclick = () => openModule(b.dataset.revise));
       host.querySelectorAll('[data-algo]').forEach(b => b.onclick = () => aclsGo({ screen: 'algo', algo: b.dataset.algo, node: ALGOS[b.dataset.algo].start, path: [], whole: true }, '#/acls/algo/' + b.dataset.algo));
     }
     // a random case, weighted towards ones you haven't played or did badly on

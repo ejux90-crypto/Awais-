@@ -457,7 +457,7 @@ def build():
                  "learn_rhythms_5.js", "learn_foundations.js", "learn_extend.js"]:
         js.append((SRC / name).read_text(encoding="utf-8"))
     js.extend(real_ecg_data())
-    for name in ["learn_app.js", "cases_app.js", "notes_app.js", "review_app.js", "drill_app.js", "offline_app.js", "atlas_data.js", "atlas_app.js", "acls_app.js", "acls_cases.js", "acls_engine.js", "shell_app.js"]:
+    for name in ["learn_app.js", "cases_app.js", "notes_app.js", "review_app.js", "drill_app.js", "offline_app.js", "atlas_data.js", "atlas_app.js", "acls_app.js", "acls_learn.js", "acls_cases.js", "acls_engine.js", "shell_app.js"]:
         js.append((SRC / name).read_text(encoding="utf-8"))
     html = patch(html, "    // Init + Restore saved preferences", "\n".join(js) + "\n    // Init + Restore saved preferences", "inject js")
     html = patch(html, "    selectRhythm('avnrt');\n    requestAnimationFrame(mainLoop);",

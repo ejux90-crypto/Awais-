@@ -161,6 +161,9 @@
       if (aclsView.screen === 'drill') return renderDrill(host);
       if (aclsView.screen === 'sim' && SIM) return renderSim(host);
       if (aclsView.screen === 'outcome' && SIM && SIM.ended) return renderOutcome(host);
+      if (aclsView.screen === 'mod' && LEARN_MODS.some(m => m.id === aclsView.mod)) return renderModule(host);
+      if (aclsView.tab === 'learn') return renderLearnHub(host);
+      if (aclsView.tab === 'review') return renderReviewHub(host);
       renderHub(host);
     }
     function aclsGo(view, route, replace) { aclsView = view; renderAcls(); window.scrollTo(0, 0); setRoute(route, !!replace); }
@@ -168,7 +171,7 @@
       const st = aclsStore.cases || {}, mode = aclsStore.mode || 'standard', dr = aclsStore.drill || { seen: 0, ok: 0 };
       const played = ACLS_CASES.filter(c => st[c.id]).length, endings = ACLS_CASES.reduce((a, c) => a + (c.variants || []).length, 0), seen = ACLS_CASES.reduce((a, c) => a + ((st[c.id] || {}).seen || []).length, 0);
       const modeBtn = (m, l) => `<button type="button" class="sub-btn ${mode === m ? 'active' : ''}" data-mode="${m}">${l}</button>`;
-      host.innerHTML = `
+      host.innerHTML = aclsTabs('test') + `
         <div class="panel acls-test">
           <h2>ACLS</h2>
           <p class="muted">Run a code: a random patient, a live monitor and a team of four. Name the rhythm, decide shock or not, give the drugs, check the BSR and a blood gas, fix the cause, and hand over. The clock pauses whenever the team asks you something, and every case ends on screen.</p>
@@ -177,6 +180,7 @@
           <p class="muted acls-modehelp">${mode === 'guided' ? 'Guided: the next step is shown and the rhythms are named for you.' : mode === 'exam' ? 'Advanced: every option — IV/IO access, airway choices, more drugs and the specialist cases (pregnancy, toxicology, tracheostomy).' : 'Core: the initial ACLS a medicine resident runs — recognise the rhythm, shock or not, drugs, BSR and a blood gas with electrolytes. The IV is already in.'}</p>
           <div class="acls-progress"><span><b>${played}</b> / ${ACLS_CASES.length} cases played</span><span><b>${seen}</b> / ${endings} endings seen</span>${dr.seen ? `<span>Drill ${Math.round(100 * dr.ok / dr.seen)}%</span>` : ''}</div>
         </div>
+        ${!learnDone() ? `<button class="panel acls-card acls-wide acls-newbie" type="button" data-atab="learn"><strong>New to ACLS? Start with Learn →</strong><span class="muted">8 short modules: the algorithms step by step, then a guided case.</span></button>` : ''}
         <h3 class="acls-h">Case library</h3>
         <p class="muted acls-sub">Same story, different patient response — play a case again to meet its other endings.</p>
         ${GROUPS.map(([g, label]) => { const cs = ACLS_CASES.filter(c => c.group === g); return `<details class="acls-group" ${g === 'shock' ? 'open' : ''}><summary><span>${esc(label)}</span><span class="muted">${cs.filter(c => st[c.id]).length}/${cs.length}</span></summary>
@@ -184,17 +188,12 @@
             <span class="acls-case-t">${esc(c.title)}</span>
             <span class="acls-case-m">${c.adv ? '<b class="acls-adv">Advanced</b> · ' : ''}${'●'.repeat(c.lvl)}${'○'.repeat(3 - c.lvl)} · ${nv} ending${nv > 1 ? 's' : ''}${r ? ` · seen ${r.seen.length}/${nv} · best ${r.best}%` : ''}</span></button>`; }).join('')}</div>
           <button class="btn acls-grouptest" type="button" data-gtest="${g}">🎲 Random ${esc(label.split(' —')[0].split(' &')[0].toLowerCase())} case</button></details>`; }).join('')}
-        <h3 class="acls-h">Algorithms (2025 AHA)</h3>
-        <div class="acls-grid">${ALGO_ORDER.map(k => `<button class="panel acls-card" type="button" data-algo="${k}"><strong>${esc(ALGOS[k].name)}</strong><span class="muted">${k === 'arrest' ? 'VF/pVT and asystole/PEA' : k === 'brady' ? 'Atropine, pacing, infusions' : k === 'tachy' ? 'Stable vs unstable, narrow vs wide' : k === 'post' ? 'The post-arrest bundle' : k === 'preg' ? 'Uterine displacement, delivery' : 'H’s and T’s'}</span></button>`).join('')}</div>
-        <h3 class="acls-h">Quick drill</h3>
-        <button class="panel acls-card acls-wide" type="button" data-drill="1"><strong>Decision drill · ${DRILLS.length} questions</strong><span class="muted">Shock or not, which drug, which dose — many with a real rhythm strip.</span></button>
         <p class="muted learn-foot">Based on the 2025 American Heart Association Guidelines for CPR and Emergency Cardiovascular Care (Parts 9, 10, 11) and the 2025 adult algorithms, rewritten for teaching. Simulated outcomes are for learning, not prediction. Not a substitute for a certified ACLS course; follow local protocols and device instructions.</p>`;
       host.querySelector('[data-test]').onclick = () => { aclsView.filter = null; testMe(aclsStore.mode || 'standard'); };
       host.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { aclsStore.mode = b.dataset.mode; aclsSave(); renderAcls(); });
       host.querySelectorAll('[data-gtest]').forEach(b => b.onclick = () => { aclsView.filter = b.dataset.gtest; testMe(aclsStore.mode || 'standard'); });
       host.querySelectorAll('[data-case]').forEach(b => b.onclick = () => { const c = ACLS_CASES.find(x => x.id === b.dataset.case); newRun(c, aclsStore.mode || 'standard'); aclsGo({ screen: 'sim' }, '#/acls/sim/' + c.id); });
-      host.querySelectorAll('[data-algo]').forEach(b => b.onclick = () => aclsGo({ screen: 'algo', algo: b.dataset.algo, node: ALGOS[b.dataset.algo].start, path: [], whole: false }, '#/acls/algo/' + b.dataset.algo));
-      host.querySelector('[data-drill]').onclick = () => { startDrill(); aclsGo(aclsView, '#/acls/drill'); };
+      bindAclsTabs(host);
     }
     function aclsRoute() {
       const v = aclsView;
@@ -202,6 +201,8 @@
       if (v.screen === 'drill') return '#/acls/drill';
       if (v.screen === 'sim' && SIM) return '#/acls/sim/' + SIM.c.id;
       if (v.screen === 'outcome') return '#/acls/outcome';
+      if (v.screen === 'mod') return '#/acls/mod/' + v.mod;
+      if (v.tab === 'learn' || v.tab === 'review') return '#/acls/' + v.tab;
       return '#/acls';
     }
     function aclsFromRoute(p) {
@@ -209,6 +210,8 @@
       else if (p[1] === 'drill') { if (!drill) startDrill(); aclsView = { screen: 'drill' }; }
       else if (p[1] === 'sim' && SIM && SIM.c.id === p[2]) aclsView = { screen: 'sim' };
       else if (p[1] === 'outcome' && SIM && SIM.ended) aclsView = { screen: 'outcome' };
+      else if (p[1] === 'mod' && LEARN_MODS.some(m => m.id === p[2])) aclsView = { screen: 'mod', mod: p[2], step: LEARN_MODS.find(m => m.id === p[2]).cards ? 'read' : 'walk', card: 0, qi: 0, ok: 0, ans: null };
+      else if (p[1] === 'learn' || p[1] === 'review') aclsView = { screen: 'hub', tab: p[1] };
       else aclsView = { screen: 'hub' };
     }
 
@@ -225,7 +228,8 @@
           ${current && n.jump ? `<div class="set-row">${n.jump.map(j => `<button class="cat-chip" type="button" data-jump="${j[1]}:${j[2]}">${esc(j[0])} →</button>`).join('')}</div>` : ''}
         </div>`;
       const ordered = Object.keys(A.nodes);
-      host.innerHTML = `<div class="panel acls-algo">${switcher}
+      const fm = v.fromMod && LEARN_MODS.find(m => m.id === v.fromMod);
+      host.innerHTML = `<div class="panel acls-algo">${fm ? `<div class="mod-top"><button class="btn" type="button" data-tomod="back">← ${esc(fm.t)}</button><button class="btn btn-primary" type="button" data-tomod="check">Done → check yourself</button></div>` : switcher}
         <div class="algo-head"><h2>${esc(A.name)}</h2><div class="set-row"><button class="btn ${!v.whole ? 'btn-primary' : ''}" type="button" data-view="walk">Step through</button><button class="btn ${v.whole ? 'btn-primary' : ''}" type="button" data-view="whole">Whole chart</button></div></div>
         ${v.whole ? ordered.map(id => nodeCard(id, A.nodes[id], false) + (A.nodes[id].q ? `<div class="algo-arrow muted">${esc(A.nodes[id].q)} Yes → ${esc(lbl(A, A.nodes[id].yes))} · No → ${esc(lbl(A, A.nodes[id].no))}</div>` : A.nodes[id].next ? '<div class="algo-arrow">↓</div>' : '')).join('')
           : `${v.path.length ? `<div class="algo-path">${v.path.map(p => `<span>${esc(A.nodes[p.node] ? A.nodes[p.node].t : p.node)}${p.ans ? ' <b>' + p.ans + '</b>' : ''}</span>`).join(' → ')}</div>` : ''}
@@ -234,11 +238,12 @@
         ${(A.jumpAll || []).length ? `<div class="algo-jumps"><span class="rx-label">Switch algorithm</span>${A.jumpAll.map(j => `<button class="cat-chip" type="button" data-jump="${j[1]}:${j[2]}">${esc(j[0])}</button>`).join('')}</div>` : ''}
         ${(A.side || []).map(s => `<details class="algo-side" open><summary>${esc(s[0])}</summary><ul>${s[1].map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}
         <p class="muted learn-foot">From the 2025 AHA adult algorithms, rewritten for teaching. Check doses and energies against your local protocol and device.</p></div>`;
+      host.querySelectorAll('[data-tomod]').forEach(b => b.onclick = () => { if (b.dataset.tomod === 'check') { learnRec(fm.id).walk = 1; aclsSave(); } openModule(fm.id, b.dataset.tomod === 'check' ? 'check' : 'walk'); });
       host.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { aclsGo({ screen: 'algo', algo: b.dataset.sw, node: ALGOS[b.dataset.sw].start, path: [], whole: v.whole }, '#/acls/algo/' + b.dataset.sw, true); });
       host.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { v.whole = b.dataset.view === 'whole'; renderAcls(); });
       host.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
         const to = b.dataset.go, ans = N.q ? (b.textContent === 'Yes' ? 'Yes' : 'No') : '';
-        if (to.startsWith('@')) { const [algo, node] = to.slice(1).split(':'); aclsGo({ screen: 'algo', algo, node, path: [], whole: false }, '#/acls/algo/' + algo, true); return; }
+        if (to.startsWith('@')) { const [algo, node] = to.slice(1).split(':'); aclsGo({ screen: 'algo', algo, node, path: [], whole: false, fromMod: v.fromMod }, '#/acls/algo/' + algo, true); return; }
         v.path.push({ node: v.node, ans }); v.node = to; renderAcls();
         const cur = host.querySelector('.algo-node.current'); if (cur) cur.scrollIntoView({ block: 'center', behavior: 'smooth' });
       });
@@ -250,29 +255,29 @@
 
     // drills
     let drill = null;
-    function startDrill() {
+    function startDrill(n) {
       const st = aclsStore.drillQ || {};
       const order = DRILLS.map((d, i) => i).sort((a, b) => ((st[a] || 0) - (st[b] || 0)) || Math.random() - 0.5);  // missed (negative) first
-      drill = { order: order.slice(0, 12), i: 0, ok: 0, answered: null, shuffle: {} };
+      drill = { order: order.slice(0, n || 10), i: 0, ok: 0, answered: null, shuffle: {} };
       aclsView = { screen: 'drill' };
     }
     function renderDrill(host) {
       if (!drill) startDrill();
       if (drill.i >= drill.order.length) {
-        host.innerHTML = `<div class="panel"><h2>Drill complete</h2><p><strong>${drill.ok} / ${drill.order.length}</strong> correct.</p><div class="set-row"><button class="btn btn-primary" type="button" data-again="1">Another 12</button><button class="btn" type="button" data-hub="1">ACLS home</button></div></div>`;
-        host.querySelector('[data-again]').onclick = () => { startDrill(); renderAcls(); };
-        host.querySelector('[data-hub]').onclick = () => aclsGo({ screen: 'hub' }, '#/acls', true);
+        host.innerHTML = `<div class="panel"><h2>Drill complete</h2><p><strong>${drill.ok} / ${drill.order.length}</strong> correct.</p><div class="set-row"><button class="btn btn-primary" type="button" data-again="1">Another 10</button><button class="btn" type="button" data-hub="1">Back to Review</button></div></div>`;
+        host.querySelector('[data-again]').onclick = () => { startDrill(10); renderAcls(); };
+        host.querySelector('[data-hub]').onclick = () => aclsGo({ screen: 'hub', tab: 'review' }, '#/acls/review', true);
         return;
       }
       const qi = drill.order[drill.i], d = DRILLS[qi];
       const sh = drill.shuffle[qi] = drill.shuffle[qi] || d.o.map((_, k) => k).sort(() => Math.random() - 0.5);
-      host.innerHTML = `<div class="panel acls-drill"><div class="sess-bar"><span><strong>ACLS drill</strong> · ${drill.i + 1} / ${drill.order.length}</span><button class="btn" type="button" data-hub="1">End</button></div>
+      host.innerHTML = `<div class="panel acls-drill"><div class="sess-bar"><span><strong>2-minute review</strong> · ${drill.i + 1} / ${drill.order.length}</span><button class="btn" type="button" data-hub="1">End</button></div>
         ${d.strip ? '<canvas class="drill-strip" aria-label="Rhythm strip"></canvas>' : ''}
         <p class="drill-q">${esc(d.q)}</p>
         <div class="drill-opts">${sh.map(k => `<button class="btn drill-opt" type="button" data-opt="${k}">${esc(d.o[k])}</button>`).join('')}</div>
         <div class="drill-fb" hidden></div></div>`;
       if (d.strip) drawStrip(host.querySelector('.drill-strip'), rhythmSamples(d.strip));
-      host.querySelector('[data-hub]').onclick = () => aclsGo({ screen: 'hub' }, '#/acls', true);
+      host.querySelector('[data-hub]').onclick = () => aclsGo({ screen: 'hub', tab: 'review' }, '#/acls/review', true);
       host.querySelectorAll('[data-opt]').forEach(b => b.onclick = () => {
         if (host.querySelector('.drill-fb').hidden === false) return;
         const k = +b.dataset.opt, right = k === d.a;
