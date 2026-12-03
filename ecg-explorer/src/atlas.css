@@ -1,0 +1,45 @@
+
+    /* ===== v18 ECG Atlas ===== */
+    .atlas-hero h1 { margin: 4px 0 2px; font-size: 26px; letter-spacing: -0.01em; }
+    .atlas-hero > .muted { margin: 0 0 10px; font-size: 14.5px; }
+    .atlas-search input { width: 100%; font-size: 16px !important; min-height: 46px; border-radius: 12px; }
+    .atlas-h { margin: 16px 2px 8px; font-size: 15px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; }
+    .atlas-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .atlas-list { display: grid; gap: 6px; }
+    .atlas-row { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text); font: inherit; cursor: pointer; min-height: 52px; }
+    .atlas-row:hover { border-color: var(--primary); }
+    .atlas-row-n { font-weight: 700; font-size: 15px; }
+    .atlas-row-l { font-size: 13px; color: var(--text-muted); line-height: 1.35; }
+    .atlas-eq { font-size: 10.5px; font-weight: 800; color: #0b111a; background: #f87171; border-radius: 999px; padding: 1px 6px; vertical-align: middle; letter-spacing: .03em; }
+    .atlas-sec { margin: 8px 0; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-elev, var(--bg-card)); }
+    .atlas-sec > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; padding: 12px; font-weight: 800; font-size: 15.5px; min-height: 46px; box-sizing: border-box; }
+    .atlas-sec > summary::-webkit-details-marker { display: none; }
+    .atlas-sec > summary::after { content: '▾'; color: var(--primary); margin-left: 6px; }
+    .atlas-sec[open] > summary::after { content: '▴'; }
+    .atlas-sec .atlas-list { padding: 0 8px 10px; }
+    .atlas-more { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; margin-top: 16px; }
+    .atlas-go { display: flex; flex-direction: column; gap: 3px; text-align: left; color: var(--text); font: inherit; cursor: pointer; }
+    .atlas-all { width: 100%; margin-top: 8px; white-space: normal; }
+    #atlasResults .atlas-list { margin-top: 8px; }
+    .atlas-item-top { display: flex; justify-content: space-between; align-items: center; }
+    .atlas-sec-l { font-size: 12.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); font-weight: 700; }
+    .atlas-fav { background: none; border: 0; font-size: 26px; color: var(--text-muted); cursor: pointer; min-width: 44px; min-height: 44px; }
+    .atlas-fav.on { color: #f59e0b; }
+    .atlas-title { margin: 2px 0 4px; font-size: 23px; line-height: 1.2; }
+    .atlas-look { font-size: 16px; line-height: 1.45; margin: 0 0 10px; font-weight: 600; color: var(--primary); }
+    .atlas-item h2 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
+    .atlas-crit ol { margin: 0; padding-left: 22px; line-height: 1.55; font-size: 15.5px; }
+    .atlas-crit li { margin-bottom: 4px; }
+    .atlas-exwrap { margin: 12px 0; }
+    .atlas-ex ul { font-size: 13.5px; padding-left: 18px; margin: 6px 0; }
+    .atlas-moreex summary { cursor: pointer; color: var(--primary); font-weight: 600; padding: 8px 0; }
+    .atlas-cc { font-size: 12px; margin: 4px 0 0; }
+    .atlas-mimic ul { margin: 0; padding-left: 18px; line-height: 1.5; font-size: 14.5px; }
+    .atlas-mimic li { margin-bottom: 4px; }
+    .atlas-act p { margin: 0; font-size: 15px; line-height: 1.5; }
+    .atlas-item .panel { margin: 10px 0; }
+    .atlas-actions { display: grid; gap: 8px; margin: 12px 0; }
+    .atlas-actions .btn { min-height: 48px; font-size: 15px; }
+    .atlas-pn { display: flex; justify-content: space-between; gap: 8px; margin: 14px 0 4px; }
+    .atlas-pn .btn { max-width: 48%; white-space: normal; text-align: left; line-height: 1.3; }
+    .atlas-pn .btn:last-child { text-align: right; }
