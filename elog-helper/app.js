@@ -27,12 +27,39 @@ const SPECIALTIES = ["Medicine", "Surgery", "Gynaecology & Obstetrics", "Paediat
 const MAIN_SPECS = ["Medicine", "Surgery", "Gynaecology & Obstetrics", "Paediatrics", "Anaesthesia", "Radiology", "Psychiatry", "Orthopaedics"];
 const isMedSpec = s => !s || /^medicine$/i.test(s);
 let medicine = true;
+// The fields the app already fills itself. Anything else on a specialty's "Add New" form is an extra field.
+const KNOWN_FIELDS = new Set(["form_type", "entry_for_prog_id", "hospt_reg_no", "date_of_admission", "pt_gender", "pt_age", "pt_age_type", "pt_diagnosis",
+  "brief_desc", "under_sup_name", "level_id", "outcome_id", "std_post", "alt_procedure", "com_id", "com_detail_id", "rot_id", "rot_detail_id"]);
+let EXTRA_FIELDS = []; // [{name, label, type, required, options: [[value, label]]}] from the resident's own form
+// Replace a fixed dropdown list with the one read from CPSP, when the server sent one ([[id, label]] or {id: label}).
+function setOptions(map, list) {
+  const pairs = Array.isArray(list) ? list.filter(x => Array.isArray(x) && x.length >= 2) : list && typeof list === "object" ? Object.entries(list) : [];
+  if (!pairs.length) return false;
+  for (const k of Object.keys(map)) delete map[k];
+  for (const [id, l] of pairs) map[String(id)] = String(l);
+  return true;
+}
+function applyFormOptions(form) {
+  EXTRA_FIELDS = [];
+  if (!form || typeof form !== "object") return;
+  setOptions(FORM_TYPES, form.form_types); setOptions(LEVELS, form.levels); setOptions(OUTCOMES, form.outcomes);
+  EXTRA_FIELDS = (Array.isArray(form.extra_fields) ? form.extra_fields : [])
+    .filter(x => x && x.name && !KNOWN_FIELDS.has(String(x.name).replace(/\[\]$/, "")))
+    .map(x => ({ name: String(x.name), label: String(x.label || x.name), type: String(x.type || "text"), required: !!x.required, options: Array.isArray(x.options) ? x.options : [] }));
+  // Saved defaults that this specialty's form doesn't have would be rejected by CPSP: fall back to its own default.
+  let fix = false;
+  if (!FORM_TYPES[settings.form_type]) { settings.form_type = String(form.default_form_type && FORM_TYPES[form.default_form_type] ? form.default_form_type : Object.keys(FORM_TYPES)[0]); fix = true; }
+  if (!LEVELS[settings.level]) { settings.level = Object.keys(LEVELS)[0]; fix = true; }
+  if (!OUTCOMES[settings.outcome]) { settings.outcome = Object.keys(OUTCOMES)[0]; fix = true; }
+  if (fix) store.set("elh.settings", settings);
+}
 function applyOwnTree() {
   const t = settings.cpspTree;
   const showTap = m => { medicine = m; const tb = document.querySelector("#tapBtn"); if (tb) tb.hidden = false; }; // every specialty now has diagnosis lists
   if (!t || (t.user && settings.user && t.user !== settings.user.toLowerCase())) { showTap(isMedSpec(settings.specialty)); return; }
   if (t.training?.groups?.length) setTree(t.training.groups, t.training.programs);
   if (t.rotational?.groups?.length) setRotations(t.rotational.groups);
+  applyFormOptions(t.form);
   // "Create an entry from just the diagnosis" uses a medicine diagnosis list: hide it for other specialties.
   showTap((t.training?.groups || []).some(g => BUILTIN_GROUPS.has(g.g)));
 }
@@ -44,9 +71,15 @@ async function loadLibrary(spec) {
     if (lib.found && lib.training?.groups?.length) { settings.cpspTree = { training: lib.training, rotational: lib.rotational, at: 0, user: "", provisional: true, specialty: lib.specialty }; store.set("elh.settings", settings); location.reload(); }
   } catch {}
 }
+// Specialties whose entries are mostly operations / procedures (form A) rather than (F) Miscellaneous.
+const OPERATIVE = /surg|orthop|\burolog|\bENT\b|otorhin|ophthal|gyn|obstet|anaes|anest|dent|orthodont|plastic|cardiac surg|thorac/i;
 function setSpecialty(spec) {
   const changed = spec !== settings.specialty;
-  settings.specialty = spec; store.set("elh.settings", settings);
+  settings.specialty = spec;
+  if (changed && OPERATIVE.test(spec || "") && settings.form_type === DEF_SETTINGS.form_type && FORM_TYPES["1"]) {
+    settings.form_type = "1"; setTimeout(() => toast(`Default form type set to ${FORM_TYPES["1"]} for ${spec}. Change it in ⚙︎ Settings if you need another.`, 7000), 300);
+  }
+  store.set("elh.settings", settings);
   if (changed && settings.cpspTree?.provisional) { delete settings.cpspTree; store.set("elh.settings", settings); location.reload(); return; } // back to the built-in list
   applyOwnTree(); renderSpecSelect();
   if (!isMedSpec(spec) && !settings.cpspTree) { loadLibrary(spec); if (!settings.cpspTree) toast("Tap ⚙︎ Settings → Test login once: the app will read your specialty's competencies from your CPSP logbook.", 7000); }
@@ -96,6 +129,8 @@ function treeFor(prog, kind, rot) {
   if (kind === "rotational") { const l = rot ? ROTATIONS.filter(r => r.g === Number(rot)) : rotationsFor(prog); return l.map(r => ({ g: r.g, n: r.n, d: r.d })); }
   return groupsFor(prog).map(g => ({ g: g.g, n: g.n, d: g.d }));
 }
+// "id | group > competency" lines of this resident's own list for the copy-paste chat prompt ("" = built-in medicine list).
+const ownCompList = () => settings.cpspTree ? treeFor(settings.prog, "training").map(g => g.d.map(([id, l]) => `${id} | ${shortGroup(g.n)} > ${l}`).join("\n")).join("\n") : "";
 applyOwnTree();
 let current = null;      // entry being edited
 let files = [];          // [{type, data(base64), name, url}]
@@ -277,6 +312,7 @@ function missing(e) {
   if (!f.brief_desc) m.push(["description", "#f_desc"]);
   else if (/\[__\]/.test(f.brief_desc)) m.push(["the [__] blanks in the description", "#f_desc"]);
   if (!e.comps.length) m.push(["competencies", "#pickBtn"]);
+  for (const x of EXTRA_FIELDS) if (x.required && !String(f.extra?.[x.name] ?? "").trim()) m.push([x.label, "#extraFields"]);
   return m;
 }
 const missingPill = e => { const m = missing(e); return m.length === 1 && m[0][0] === "competencies" ? "⚠️ Pick competencies" : "Incomplete: add " + m.map(x => x[0]).join(", "); };
@@ -413,7 +449,7 @@ function entryFromAI(r, source) {
 
 // ---------- own ChatGPT / Gemini (copy-paste) ----------
 $("#copyPromptBtn").onclick = async () => {
-  const text = chatPrompt(settings.prog, $("#notes").value.trim(), settings.cpspTree ? treeFor(settings.prog, "training").map(g => g.d.map(([id, l]) => `${id} | ${shortGroup(g.n)} > ${l}`).join("\n")).join("\n") : "");
+  const text = chatPrompt(settings.prog, $("#notes").value.trim(), ownCompList(), settings.specialty);
   try { await navigator.clipboard.writeText(text); toast("Instructions copied. Now open ChatGPT or Gemini and paste."); $("#promptBox").hidden = true; }
   catch { const b = $("#promptBox"); b.value = text; b.hidden = false; b.focus(); b.select(); toast("Long-press the box, Select All, then Copy."); }
 };
@@ -511,7 +547,7 @@ $("#cleanAiBtn").onclick = async () => {
   } catch (err) { busy(); toast("AI failed: " + err.message + " Try Fill without AI.", 7000); }
 };
 $("#cleanChatBtn").onclick = async () => {
-  const text = chatPrompt(settings.prog, $("#cleanText").value).replace("I will attach photos/PDF of the discharge summary (and/or typed notes below). Read ALL pages.", "The discharge summary text is below (no photos).").replace("(If no photos are attached yet, wait for them and then answer.)", "");
+  const text = chatPrompt(settings.prog, $("#cleanText").value, ownCompList(), settings.specialty).replace("I will attach photos/PDF of the discharge summary (and/or typed notes below). Read ALL pages.", "The discharge summary text is below (no photos).").replace("(If no photos are attached yet, wait for them and then answer.)", "");
   try { await navigator.clipboard.writeText(text); toast("Copied. Paste it into ChatGPT or Gemini (no photos needed), then use Paste AI answer on the New entry screen.", 8000); }
   catch { $("#notes").value = ""; toast("Couldn't copy automatically. Use Copy instructions on the New entry screen instead.", 6000); }
 };
@@ -537,6 +573,7 @@ function renderEdit() {
   setSeg($("#f_gender"), f.pt_gender); $("#f_age").value = f.pt_age; $("#f_age_type").value = f.pt_age_type || "Year[s]";
   $("#f_dx").value = f.pt_diagnosis; $("#f_desc").value = f.brief_desc; setTimeout(showBlanks, 0); $("#f_sup").value = f.under_sup_name;
   setSeg($("#f_std"), f.std_post); $("#f_alt").value = f.alt_procedure || "";
+  renderExtraFields(f);
   const queued = e.status === "queued";
   $("#submitBtn").disabled = locked || queued; submitLabel();
   if (queued) { $("#warn").hidden = false; $("#warn").innerHTML = "📤 This entry is being sent in the background. Wait for it to finish before changing anything."; }
@@ -579,8 +616,27 @@ function submitLabel() {
   b.textContent = (e.status === "failed" ? "Try again: " : "") + (toSup ? "Send to supervisor" : "Save as draft on CPSP");
 }
 $("#f_std").addEventListener("click", () => setTimeout(() => { submitLabel(); detSummary(); }));
+// Fields this specialty's CPSP form has beyond the standard ones (e.g. role in operation, anaesthesia type).
+function renderExtraFields(f) {
+  const box = $("#extraFields"); if (!box) return;
+  box.hidden = !EXTRA_FIELDS.length;
+  box.innerHTML = EXTRA_FIELDS.map((x, i) => {
+    const v = f.extra?.[x.name] ?? "", lab = `${esc(x.label)}${x.required ? " *" : ""}`, id = `x_${i}`;
+    if (x.type === "select" || x.options.length) return `<label class="lbl">${lab}<select id="${id}"><option value="">- Choose -</option>${x.options.map(([ov, ol]) => `<option value="${esc(ov)}" ${String(ov) === String(v) ? "selected" : ""}>${esc(ol)}</option>`).join("")}</select></label>`;
+    if (x.type === "textarea") return `<label class="lbl">${lab}<textarea id="${id}" rows="3">${esc(v)}</textarea></label>`;
+    const type = { number: "number", date: "date" }[x.type] || "text";
+    return `<label class="lbl">${lab}<input id="${id}" type="${type}" value="${esc(type === "date" ? dmyToIso(v) || v : v)}"></label>`;
+  }).join("");
+}
+function readExtraFields() {
+  if (!EXTRA_FIELDS.length) return undefined;
+  const out = {};
+  EXTRA_FIELDS.forEach((x, i) => { const el = $(`#x_${i}`); if (!el) return; const v = el.value.trim(); out[x.name] = x.type === "date" ? isoToDmy(v) || v : v; });
+  return out;
+}
 function readForm() {
   const f = current.f;
+  const extra = readExtraFields(); if (extra) f.extra = { ...(f.extra || {}), ...extra };
   Object.assign(f, {
     form_type: $("#f_form_type").value, entry_for_prog_id: $("#f_prog").value, hospt_reg_no: $("#f_reg").value.trim(),
     date_of_admission: isoToDmy($("#f_date").value), pt_gender: $("#f_gender").dataset.v, pt_age: $("#f_age").value.trim(), pt_age_type: $("#f_age_type").value,

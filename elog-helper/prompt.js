@@ -51,7 +51,10 @@ export function competencyList(prog) {
   return groupsFor(prog).map(g => g.d.map(([id, l]) => `${id} | ${shortGroup(g.n)} > ${l}`).join("\n")).join("\n");
 }
 
-const INTRO = "You help a postgraduate medicine resident in Pakistan write CPSP e-logbook entries from a hospital discharge summary (photos or PDF pages) and/or typed notes.";
+// The resident's specialty (from Settings / their CPSP logbook) goes into the opening line, so the AI writes
+// a surgical entry as an operation note, an obstetric one as a delivery, and so on. Defaults to medicine.
+const INTRO_FOR = spec => `You help a postgraduate ${(spec && String(spec).trim()) || "medicine"} resident in Pakistan write CPSP e-logbook entries from a hospital discharge summary, operation note or other clinical record (photos or PDF pages) and/or typed notes.`;
+const INTRO = INTRO_FOR("");
 
 // "Entry without a summary": the resident tapped the facts. Write a full clinical journey from them, adding only
 // what is standard for this diagnosis in general terms, and leaving [__] blanks for this patient's own values.
@@ -76,7 +79,8 @@ Structure, 4 or 5 paragraphs separated by one blank line: (1) age, sex, backgrou
 pt_diagnosis: the selected diagnosis only. competencies: may be empty (the app sets them). warnings: empty.`;
 
 // Prompt for the server's Gemini call (structured output is enforced separately by a schema).
-export function apiPrompt(prog, notes = "", { kind = "training", rot = "", tap = false, tapText = "", compList = "" } = {}) {
+export function apiPrompt(prog, notes = "", { kind = "training", rot = "", tap = false, tapText = "", compList = "", spec = "" } = {}) {
+  const INTRO = INTRO_FOR(spec);
   if (tap) return `${INTRO}\n\n${(tapText || TAP_DEFAULT).replace(compList ? "competencies: may be empty (the app sets them)." : "\u0000", "")}\n\n${STYLE.split(/\nSelf check/)[0].split("\n").filter(l => !/^- (competencies|warnings|pt_diagnosis):/.test(l)).join("\n")}\n\nThe resident's selections:\n${notes}${compList ? `\n\ncompetencies: choose 1 to 6 DIFFERENT ids from this list (the resident's own CPSP list) that fit the case; reason: at most 8 words.\n${compList}` : ""}`;
   if (kind === "rotational") {
     const rules = RULES.replace(/- competencies:[^\n]*/, `- competencies: this is a ROTATIONAL TRAINING entry. Choose 1 to 3 DIFFERENT ids from the rotation list below: the skills, procedures or tests that were actually done or interpreted in this case (for example echocardiography, CT head, blood gases, endoscopy, dialysis). Only ids from the list; if nothing in the case matches, return an empty list. Each with a reason of at most 8 words quoting the source.`);
@@ -86,7 +90,8 @@ export function apiPrompt(prog, notes = "", { kind = "training", rot = "", tap =
 }
 
 // Prompt the resident pastes into their own ChatGPT / Gemini chat, then attaches the pages.
-export function chatPrompt(prog, notes = "", compList = "") {
+export function chatPrompt(prog, notes = "", compList = "", spec = "") {
+  const INTRO = INTRO_FOR(spec);
   return `${INTRO}
 I will attach photos/PDF of the discharge summary (and/or typed notes below). Read ALL pages.
 
