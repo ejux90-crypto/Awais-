@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>eLog Helper</title>
+<meta name="description" content="Turn a discharge summary into a logbook entry and submit it in one tap.">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="eLog Helper">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css?v=39">
+</head>
+<body>
+<div id="gate" class="gate" hidden></div>
+<header class="top">
+  <button class="icon-btn" id="backBtn" aria-label="Back" hidden>‹</button>
+  <h1 id="title">eLog Helper</h1>
+  <button class="icon-btn" id="helpBtn" aria-label="How to use">?</button>
+  <button class="icon-btn" id="settingsBtn" aria-label="Settings">⚙︎</button>
+</header>
+
+<main>
+  <!-- HOME -->
+  <section id="v-home" class="view">
+    <div id="installBar" class="install-bar" hidden></div>
+    <div id="setupCard" class="setup-card" hidden>
+      <div><b id="setupTitle">🔑&nbsp; Test login to start</b><span id="setupText">Add your CPSP username and password in Settings and tap Test login. It takes a minute, once.</span></div>
+      <button class="primary small" id="setupGo">Set up</button>
+    </div>
+    <h2 class="sec add-head">Add an entry</h2>
+    <div class="add-opts">
+      <button class="add-opt main" id="singleBtn"><span class="ic">📸</span><span class="tx"><b>Single entry</b><small>Photograph one patient's discharge summary</small></span><span class="go">›</span></button>
+      <button class="add-opt" id="qcBtn"><span class="ic">📚</span><span class="tx"><b>Multiple entries</b><small>Photograph several patients; the AI reads them all</small></span><span class="go">›</span></button>
+      <button class="add-opt" id="tapBtn"><span class="ic">👆</span><span class="tx"><b>Create an entry from just the diagnosis</b><small>No summary needed: pick the diagnosis, add MR, age and date. The usual course is filled in for you</small></span><span class="go">›</span></button>
+    </div>
+    <button class="add-opt" id="listBtn"><span class="ic">📋</span><span class="tx"><b>Ward list or handover sheet</b><small>Photograph the list: a draft is made for every patient on it</small></span><span class="go">›</span></button>
+    <button class="link-btn" id="newBtn">PDF, notes &amp; more options ›</button>
+    <div id="logCard" class="log-card"></div>
+    <div id="banners"></div>
+    <button class="banner warn" id="batchBanner" hidden></button>
+    <div class="list-head"><h2>Waiting to send</h2></div>
+    <div id="bgBar" class="bg-bar" hidden><span id="bgBarText"></span><button class="secondary small" id="bgStop">Stop</button></div>
+    <div id="drafts" class="cards"></div>
+    <button class="big-btn" id="sendAllBtn" hidden>Send all ready</button>
+    <details id="sentWrap" hidden><summary>Sent <span id="sentCount"></span></summary><div id="sent" class="cards"></div></details>
+  </section>
+
+  <!-- TAP ENTRY: speciality -->
+  <section id="v-tap1" class="view" hidden>
+    <ol class="flow"><li class="now"><b>1</b><span>Pick the diagnosis</span></li><li><b>2</b><span>Tap what happened</span></li><li><b>3</b><span>Check the entry</span></li><li><b>4</b><span>Send to CPSP</span></li></ol>
+    <input id="tapSearch" placeholder="🔎 Search a diagnosis (e.g. dka, stroke, pneumonia)" autocomplete="off">
+    <div id="tapResults" class="dx-list"></div>
+    <div id="tapRecent"></div>
+    <div class="spec-grid" id="specGrid"></div>
+  </section>
+  <!-- TAP ENTRY: diagnosis list -->
+  <section id="v-tap2" class="view" hidden><div id="dxList" class="dx-list"></div></section>
+  <!-- TAP ENTRY: chips -->
+  <section id="v-tap3" class="view" hidden>
+    <div class="tap-dx"><b id="tapDxName"></b></div>
+    <p class="quick-note">⚡ <span><b>Quick entry:</b> fill the 4 boxes and tap <b>Make entry</b>. The usual course for this diagnosis is already ticked below: untick anything that didn't happen, or add more.</span></p>
+    <div class="grid">
+      <label class="lbl">Hospital reg / MR no<input id="tapReg" autocomplete="off"></label>
+      <label class="lbl">Date of admission<input id="tapDate" type="date"></label>
+      <label class="lbl">Age (years)<input id="tapAge" inputmode="numeric"></label>
+      <div class="lbl">Gender<div class="seg" id="tapGender"><button data-v="Male">Male</button><button data-v="Female">Female</button></div></div>
+    </div>
+    <button class="big-btn gap-top" id="tapMake">✨ Make entry</button>
+    <h2 class="sec">What happened <button class="fix" id="tapUsual">⚡ Usual course</button><button class="fix" id="tapClear">Clear all</button></h2>
+    <p class="hint small-print">A full entry is written from these, with standard care for this diagnosis and <b>[__]</b> blanks for values like BP or HbA1c. It never states a finding that isn't ticked.</p>
+    <div id="tapChips"></div>
+    <label class="lbl">Anything else (optional)<input id="tapExtra" placeholder="e.g. CRP 120, discharged on oral antibiotics"></label>
+    <button class="big-btn gap-top" id="tapMake2">✨ Make entry</button>
+  </section>
+
+  <!-- WARD LIST -->
+  <section id="v-list" class="view" hidden>
+    <p class="hint">Photograph a <b>ward list, handover sheet or admission register</b> (printed or handwritten, any hospital). The AI lists each patient, you check the rows, and a draft is written for every patient you keep.</p>
+    <div id="listThumbs" class="thumbs"></div>
+    <label class="step-btn" id="listCamBtn"><b class="num">1</b><span class="tx"><span id="listCamTx">📷 Take a picture of the list</span><small>Cover patient names if you can · up to 6 pictures</small></span><input type="file" id="listCam" accept="image/*" capture="environment" hidden></label>
+    <label class="link-btn bulk-btn">🖼 or choose from gallery<input type="file" id="listGal" accept="image/*" multiple hidden></label>
+    <button class="step-btn" id="listRead" type="button"></button>
+    <div id="listRows"></div>
+  </section>
+
+  <!-- QUICK CAPTURE -->
+  <section id="v-qc" class="view" hidden>
+    <p class="hint" id="qcIntro"></p>
+    <h2 id="qcTitle">Patient 1</h2>
+    <div id="qcThumbs" class="thumbs"></div>
+    <label class="step-btn" id="qcCamBtn"><b class="num">1</b><span class="tx"><span id="qcCamTx">📷 Take a picture</span><small id="qcCamSub">One photo per page · MR number visible</small></span><input type="file" id="qcCam" accept="image/*" capture="environment" hidden></label>
+    <label class="link-btn bulk-btn">🖼 or choose photos from gallery<input type="file" id="qcGal" accept="image/*" multiple hidden></label>
+    <button class="step-btn" id="qcNext" type="button"></button>
+    <button class="step-btn" id="qcDone" type="button"></button>
+    <p class="hint small-print" id="qcCount"></p>
+    <p class="hint small-print">Tips: the <b>MR number and admission date must be visible</b>. Take one photo per page (all pages). Fill the frame, avoid glare, hold the phone flat over the page. Cover the patient's name if you can.</p>
+  </section>
+
+  <!-- CAPTURE -->
+  <section id="v-new" class="view" hidden>
+    <ol class="flow"><li class="now"><b>1</b><span>Take photos, pick a PDF, or type notes</span></li><li><b>2</b><span>Tap <i>✨ Read with AI</i></span></li><li><b>3</b><span>Check the entry</span></li><li><b>4</b><span>Send to CPSP</span></li></ol>
+    <div class="row2">
+      <label class="tile">📷<span>Take photo</span><input type="file" id="camIn" accept="image/*" capture="environment" hidden></label>
+      <label class="tile">🗂<span>Photos / PDF</span><input type="file" id="fileIn" accept="image/*,application/pdf" multiple hidden></label>
+    </div>
+    <div id="thumbs" class="thumbs"></div>
+    <label class="lbl" for="notes">Notes (optional) <button class="fix" id="micBtn" type="button">🎤 Dictate</button></label>
+    <textarea id="notes" rows="5" placeholder="e.g. 65M DM HTN, came with fever cough 5d, CXR RLL consolidation, IV ceftriaxone, discharged day 4…"></textarea>
+    <p class="hint small-print">Cover or crop the patient's name if you can. The AI is told never to copy names into the entry.</p>
+    <button class="big-btn" id="readBtn">✨ Read with AI</button>
+    <button class="big-btn alt" id="phoneBtn">📱 Read on phone (private, no AI)</button>
+    <p class="hint small-print">Read on phone works best with typed (printed) discharge summaries. It keeps only what the logbook needs and removes the name, medicines lists and instructions. You can also paste text copied with iPhone Live Text or Google Lens into Notes.</p>
+    <button class="link-btn" id="manualBtn">Skip, fill in by hand</button>
+    <button class="secondary wide-btn" id="batchBtn">＋ Save for later &amp; next patient</button>
+    <label class="secondary wide-btn gap-top bulk-btn">📚 Backlog: add many PDFs (one per patient)<input type="file" id="bulkIn" accept="application/pdf,image/*" multiple hidden></label>
+    <p class="hint small-print">Busy shift? Photograph each patient, tap <b>Save for later</b>, and read them all together from the home screen.</p>
+
+    <div class="own-ai" hidden>
+      <h2>Or use your own ChatGPT / Gemini (free)</h2>
+      <p class="hint">Works with any free account. Good when the app's AI is busy or out of quota.</p>
+      <div class="step"><b>1</b><div><button class="secondary wide-btn" id="copyPromptBtn">Copy instructions</button>
+        <p class="hint small-print">Includes your notes above and the competency list for your program.</p>
+        <textarea id="promptBox" rows="4" hidden readonly></textarea></div></div>
+      <div class="step"><b>2</b><div>Open your AI app, <b>paste</b>, <b>attach the discharge photos</b> (or PDF), and send.
+        <div class="row2 gap-top"><a class="secondary btn-link" id="openGpt" href="https://chatgpt.com/" target="_blank" rel="noopener">Open ChatGPT</a><a class="secondary btn-link" id="openGem" href="https://gemini.google.com/app" target="_blank" rel="noopener">Open Gemini</a></div></div></div>
+      <div class="step"><b>3</b><div>When it answers, tap <b>Copy</b> on its reply (or its code block), come back here and:
+        <button class="primary wide-btn gap-top" id="pasteAnsBtn">Paste AI answer</button>
+        <textarea id="ansBox" rows="6" hidden placeholder="Long-press here and tap Paste"></textarea>
+        <button class="primary wide-btn gap-top" id="useAnsBtn" hidden>Use this answer</button></div></div>
+      <p class="hint small-print">Tip: in Gemini you can save the instructions once as a <b>Gem</b> (Gems → New Gem → paste them). After that, just open the Gem and attach photos.</p>
+    </div>
+  </section>
+
+  <!-- KEPT TEXT (read on phone) -->
+  <section id="v-clean" class="view" hidden>
+    <div class="facts" id="cleanFacts"></div>
+    <div class="removed" id="cleanRemoved"></div>
+    <label class="lbl">Information kept for the logbook (edit if anything is wrong)<textarea id="cleanText" rows="16"></textarea></label>
+    <button class="big-btn" id="cleanAiBtn">✨ Write the entry with AI <span class="sub">sends only this text, no photos or name</span></button>
+    <button class="big-btn alt" id="cleanNoAiBtn">Fill the entry without AI</button>
+    <button class="link-btn" id="cleanChatBtn" hidden>Copy for my own ChatGPT / Gemini</button>
+  </section>
+
+  <!-- EDIT -->
+  <section id="v-edit" class="view" hidden>
+    <div id="warn" class="warn" hidden></div>
+    <div class="kind-row">
+      <div class="seg" id="f_kind"><button data-v="training">📘 Main training</button><button data-v="rotational">🔄 Rotational</button></div>
+      <label class="lbl" id="rotWrap" hidden>Rotation<select id="f_rot"></select></label>
+    </div>
+    <h2 class="sec">Patient</h2>
+    <div class="grid2">
+      <label class="lbl">Reg / MR no<input id="f_reg" autocomplete="off"></label>
+      <label class="lbl">Admitted on<input id="f_date" type="date"></label>
+      <div class="lbl">Gender<div class="seg" id="f_gender"><button data-v="Male">Male</button><button data-v="Female">Female</button></div></div>
+      <div class="lbl">Age<div class="age"><input id="f_age" inputmode="numeric"><select id="f_age_type"><option value="Year[s]">yrs</option><option value="Month[s]">mths</option><option value="Week[s]">wks</option><option value="Day[s]">days</option></select></div></div>
+    </div>
+    <h2 class="sec">Diagnosis <button class="fix" data-fix="diagnosis">✨ Fix</button></h2>
+    <textarea id="f_dx" rows="2" aria-label="Diagnosis"></textarea>
+    <h2 class="sec">Description <button class="fix" data-fix="description">✨ Fix grammar</button><button class="fix blank-btn" id="blankBtn" type="button" hidden>✏️ Next blank</button></h2>
+    <textarea id="f_desc" rows="14" aria-label="Brief description"></textarea><span class="count" id="descCount"></span>
+    <h2 class="sec">Competencies <button class="fix" id="pickBtn">＋ Add / change</button></h2>
+    <div id="chips" class="chips"></div>
+    <details class="entry-details" id="detBox" open><summary><span class="t">Entry details</span><span class="s" id="detSum"></span></summary>
+      <div class="grid2">
+        <label class="lbl">Form type<select id="f_form_type"></select></label>
+        <label class="lbl">Program<select id="f_prog"></select></label>
+        <label class="lbl">Supervisor<input id="f_sup"></label>
+        <label class="lbl">Level<select id="f_level"></select></label>
+        <label class="lbl">Outcome<select id="f_outcome"></select></label>
+        <div class="lbl">Send to supervisor<div class="seg" id="f_std"><button data-v="Yes">Yes</button><button data-v="No">Draft</button></div></div>
+      </div>
+      <label class="lbl">Alternate competency (if not in the list)<input id="f_alt"></label>
+    </details>
+    <button class="link-btn danger" id="deleteBtn">Delete this entry</button>
+    <div class="bottom-bar">
+      <button class="secondary" id="saveBtn">Save</button>
+      <button class="primary" id="submitBtn">Send to supervisor</button>
+    </div>
+  </section>
+
+  <!-- MY CPSP ENTRIES -->
+  <section id="v-cpsp" class="view" hidden>
+    <div class="seg tabs" id="cpTabs"><button data-v="all">All</button><button data-v="training">Main</button><button data-v="rotational">Rotational</button><button data-v="draft">Drafts</button></div>
+    <div id="cpSum" class="cp-sum"></div>
+    <div id="cpList" class="cards"></div>
+    <button class="secondary wide" id="cpMore" hidden>Load more</button>
+    <p class="hint small-print">Read from your CPSP account. To edit a CPSP draft or send it to your supervisor, use the CPSP website (Training → List all entries).</p>
+  </section>
+
+  <!-- HELP -->
+  <section id="v-help" class="view" hidden>
+    <button class="big-btn alt" id="tourBtn">▶ Show the 1-minute tour again</button>
+    <button class="big-btn alt" id="installHelpBtn">📲 Install the app on my phone</button>
+    <button class="big-btn alt" id="chatBtn" hidden>💬 Contact us</button>
+    <div class="help">
+      <h2>Set up once</h2>
+      <ol><li>Tap <b>⚙︎ Settings</b>: CPSP username and password, then <b>Test login</b>.</li>
+      <li>Set your defaults: form type, program, supervisor, level, outcome. Every new entry starts with them.</li>
+      <li>iPhone: Safari → Share → <b>Add to Home Screen</b>. Android: menu → <b>Install app</b>.</li></ol>
+      <h2>After each discharge (about 1 minute)</h2>
+      <ol><li><b>📸 Single entry</b> → photograph every page (or pick the PDF under <i>PDF, notes &amp; more</i>).</li>
+      <li>Tap <b>✨ Read &amp; review</b> (10–40 s). Private alternative: <b>📱 Read on phone</b> under <i>PDF, notes &amp; more</i>.</li>
+      <li>Read the draft. Fix anything in yellow. Check the competencies (✕ to remove, <b>＋ Add / change</b> to add).</li>
+      <li><b>Send to supervisor</b>, or set Send to supervisor = No to save it as a draft on CPSP.</li></ol>
+      <h2>How the app works</h2>
+      <p>You photograph the discharge summary. The AI reads it and drafts the logbook entry: reg/MR no, admission date, age, gender, diagnosis, a written description and suggested competencies. Your saved defaults fill the rest (form type, program, supervisor, level, outcome). You check it, then the app logs in to CPSP for you and submits it, exactly like filling the form on the website.</p>
+      <h2>👆 Create an entry from just the diagnosis</h2>
+      <ol><li>Home → <b>👆 Create an entry from just the diagnosis</b>. Pick a speciality, then the diagnosis (or search, e.g. "dka").</li>
+      <li>Tap only what really happened: presentation, findings, treatment, comorbidities, outcome. <b>⚡ Usual course</b> ticks the typical items; untick anything that didn't happen.</li>
+      <li>Enter the <b>MR no, admission date, age and gender</b> of the real patient.</li>
+      <li><b>✨ Make entry</b>: the AI writes the description only from what you tapped, and competencies are ticked automatically.</li></ol>
+      <h2>📸 Single entry (most common)</h2>
+      <ol><li>Home → <b>📸 Single entry</b>.</li><li>Tap <b>📷 Add page</b> and photograph page 1. Tap it again for page 2, 3… (all pages), or pick several from the gallery.</li>
+      <li>Tap <b>✨ Read &amp; review</b>. Wait 10–40 s.</li><li>Check the draft and tap <b>Send to supervisor</b> (or save as CPSP draft).</li></ol>
+      <h2>📚 Multiple entries (a busy shift or backlog)</h2>
+      <ol><li>Home → <b>📚 Multiple entries</b>.</li><li>Photograph all pages of patient 1 → <b>✓ Next patient</b> → patient 2 → …</li>
+      <li><b>Finish</b>. The AI reads them in the background, one by one. Keep the app open.</li>
+      <li>Each draft appears on the home screen. Check each one, then <b>Send all ready</b> (one login for all).</li></ol>
+      <h2>🔄 Rotational entries</h2>
+      <ol><li>On a rotation? <b>⚙︎ Settings → Current rotation</b>: pick it (e.g. Neurology). New entries then go to CPSP's <b>Rotational Training</b> with that rotation's skills (CT head, echo, endoscopy…).</li>
+      <li>Any single entry can be switched on its review screen: <b>📘 Main training</b> or <b>🔄 Rotational</b>.</li>
+      <li>Back on your main training? Set Current rotation to <b>None</b>.</li></ol>
+      <h2>📋 Your CPSP logbook in the app</h2>
+      <p>On the home screen, the logbook card shows main and rotational totals (approved, awaiting, drafts). Tap <b>See all my CPSP entries</b> for the lists: All, Main, Rotational or Drafts. Tap ↻ to refresh.</p>
+      <h2>🔔 Reminders</h2>
+      <p><b>⚙︎ Settings → Reminders → Turn on</b>. You choose: a weekly check, a warning before CPSP locks your logbook, cases close to the 90-day limit, and entries left unsent. On iPhone, install the app to the Home Screen first. Only dates and counts are shared for this, never patient details.</p>
+      <h2>Taking good photos</h2>
+      <ul><li>The <b>MR number</b> and <b>admission date</b> must be clearly visible: without them the entry can't be made.</li>
+      <li>Photograph <b>every page</b> that has clinical details (course, investigations, procedures).</li>
+      <li>Hold the phone flat above the page, fill the frame, avoid glare and shadows. A PDF from the hospital system is even better.</li>
+      <li>Cover the patient's name where you can.</li></ul>
+      <h2>Busy shift or backlog</h2>
+      <ul><li><b>Save for later &amp; next patient</b>: capture now, read all later from the home screen.</li>
+      <li><b>📚 Backlog</b>: pick many PDFs at once, one per patient.</li>
+      <li><b>Send all ready</b> sends every finished entry with one login.</li></ul>
+      <h2>Rules the app follows</h2>
+      <ul><li>Cases must be logged within <b>90 days</b> of admission. Badges show days left; older cases can't be sent.</li>
+      <li>If no entry is added for 90 days, CPSP <b>locks the logbook</b>. Watch the 📘 countdown.</li>
+      <li>The app checks your recent CPSP entries and stops <b>duplicates</b>.</li>
+      <li>Once sent to your supervisor, an entry <b>can't be edited</b>. Read it first.</li></ul>
+      <h2>🛡️ The CPSP CAPTCHA: how to avoid it</h2>
+      <ul><li>CPSP shows a CAPTCHA when an account logs in many times in a short time.</li>
+      <li>The app reuses one login for about 20 minutes, so <b>send in batches</b> (Send all ready) rather than one by one over hours.</li>
+      <li>Don't keep tapping <b>Test login</b> or the 📘 lock check.</li>
+      <li>Avoid logging in on the CPSP website and the app at the same moment.</li>
+      <li><b>If the app says CPSP wants a CAPTCHA:</b> stop. Open the CPSP website, log in once yourself and solve it, wait a few minutes, then send again from the app. Don't keep retrying: that makes it worse. Your drafts stay safe on your phone.</li></ul>
+      <h2>If something goes wrong</h2>
+      <ul><li><b>CAPTCHA message</b>: log in once on the CPSP website yourself, wait a few minutes, try again. Don't keep retrying.</li>
+      <li><b>Slow AI</b>: free AI is busier at peak times. Keep the app open, or use Read on phone.</li>
+      <li><b>Wrong fact in the draft</b>: the AI can misread. You are responsible for what is sent.</li></ul>
+      <h2>Privacy</h2>
+      <p>Try to keep the patient's name out of the photo. Your password stays on your phone. Drafts are stored only on your phone until sent.</p>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="v-sub" class="view" hidden><div id="subBody"></div></section>
+  <section id="v-chat" class="view" hidden>
+    <div id="chatList" class="chat-list"></div>
+    <p class="chat-state" id="chatState"></p>
+    <div class="chat-box"><textarea id="chatText" rows="3" placeholder="Write a message…"></textarea>
+      <p class="hint small-print" id="chatPicNote" hidden></p>
+      <div class="row2"><label class="secondary wide-btn">📷 Picture<input type="file" id="chatPic" accept="image/*" hidden></label><button class="primary" id="chatSend">Send</button></div></div>
+  </section>
+  <section id="v-settings" class="view" hidden>
+    <div id="subBox" hidden></div>
+    <h2>Your specialty</h2>
+    <label class="lbl">Specialty<select id="s_spec"></select></label>
+    <p class="hint small-print" id="specNote">Sets the competency list and the writing style. After <b>Test login</b>, the app checks it against your CPSP logbook.</p>
+    <h2>CPSP login</h2>
+    <label class="lbl">User type<select id="s_userType"><option>Trainee</option><option>Fellow</option><option>Supervisor</option></select></label>
+    <label class="lbl">Username<input id="s_user" autocomplete="username" autocapitalize="off"></label>
+    <label class="lbl">Password<input id="s_pass" type="password" autocomplete="current-password"></label>
+    <p class="safe-note">🔒 <span><b>Your password is safe.</b> It is used only to log in to CPSP for you. It is never stored or logged on our server and never shared with anyone.</span></p>
+    <label class="check"><input type="checkbox" id="s_remember"> Remember password on this phone</label>
+    <p class="hint small-print">If you tick "Remember", it is kept only on this phone. Each send passes it over a secure (encrypted) connection straight to CPSP's login, then it is discarded.</p>
+    <p class="hint small-print"><b>Do this first,</b> before sending any entry.</p>
+    <button class="secondary" id="testLoginBtn">Test login</button>
+    <p id="testOut" class="hint"></p>
+
+    <h2>Defaults for new entries</h2>
+    <label class="lbl">Form type<select id="d_form_type"></select></label>
+    <label class="lbl">Program<select id="d_prog"></select></label>
+    <label class="lbl">Supervisor name<input id="d_sup"></label>
+    <label class="lbl">Level<select id="d_level"></select></label>
+    <label class="lbl">Outcome<select id="d_outcome"></select></label>
+    <label class="lbl">Current rotation<select id="d_rot"></select></label>
+    <p class="hint small-print">On a rotation? Pick it here and new entries go to <b>Rotational Training</b> with that rotation's competencies. Choose <b>None</b> when you are back on your main training. You can switch any single entry on its review screen.</p>
+    <label class="check"><input type="checkbox" id="s_bg" checked> Send batches in the background (Send all: one entry every 2 minutes, you can close the app and get a notification). A single entry is always sent straight away.</label>
+    <label class="lbl">Send to supervisor<select id="d_std"><option value="Yes">Yes</option><option value="No">No (save as draft on CPSP)</option></select></label>
+    <h2 id="remindHead">🔔 Reminders</h2>
+    <p class="hint" id="rmStatus"></p>
+    <button class="primary wide" id="rmOn">🔔 Turn on reminders</button>
+    <div id="rmOpts" hidden>
+      <label class="check"><input type="checkbox" id="r_weekly"> Weekly logbook check</label>
+      <div class="grid2 rm-week"><label class="lbl">Day<select id="r_day"><option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option></select></label><label class="lbl">Time<select id="r_whour"><option value="6">6:00 am</option><option value="7">7:00 am</option><option value="8">8:00 am</option><option value="9">9:00 am</option><option value="10">10:00 am</option><option value="11">11:00 am</option><option value="12">12:00 pm</option><option value="13">1:00 pm</option><option value="14">2:00 pm</option><option value="15">3:00 pm</option><option value="16">4:00 pm</option><option value="17">5:00 pm</option><option value="18">6:00 pm</option><option value="19">7:00 pm</option><option value="20">8:00 pm</option><option value="21">9:00 pm</option><option value="22">10:00 pm</option><option value="23">11:00 pm</option></select></label></div>
+      <label class="check"><input type="checkbox" id="r_lock"> Logbook lock warning (30, 15, 7, 3 and 1 day before CPSP locks it)</label>
+      <label class="check"><input type="checkbox" id="r_cases"> Cases close to the 90-day limit (7, 3 and 1 day left)</label>
+      <label class="check"><input type="checkbox" id="r_unsent"> Entries waiting on my phone for 3+ days</label>
+      <label class="lbl">Time for these warnings<select id="r_hour"><option value="6">6:00 am</option><option value="7">7:00 am</option><option value="8">8:00 am</option><option value="9">9:00 am</option><option value="10">10:00 am</option><option value="11">11:00 am</option><option value="12">12:00 pm</option><option value="13">1:00 pm</option><option value="14">2:00 pm</option><option value="15">3:00 pm</option><option value="16">4:00 pm</option><option value="17">5:00 pm</option><option value="18">6:00 pm</option><option value="19">7:00 pm</option><option value="20">8:00 pm</option><option value="21">9:00 pm</option><option value="22">10:00 pm</option><option value="23">11:00 pm</option></select></label>
+      <div class="row2"><button class="secondary" id="rmTest">Send a test</button><button class="secondary" id="rmOff">Turn off</button></div>
+      <p class="hint small-print">Only dates and counts go to the reminder server (when your last entry was, how many cases are waiting and their 90-day deadlines). Never names, diagnoses or reg numbers.</p>
+    </div>
+    <button class="primary wide" id="saveSettingsBtn">💾 Save settings</button>
+    <p class="hint small-print">Changes save automatically.</p>
+    <p class="hint small-print" id="aiUse"></p>
+    <p class="hint small-print">🔒 Privacy: to run the service we keep your CPSP username, name, program and how many entries you read and send. Never your password, and never any patient details or entry text.</p>
+    <p class="hint small-print">Not affiliated with CPSP. Always check an entry before submitting: once it goes to your supervisor it can't be edited.</p>
+  </section>
+</main>
+
+<!-- competency picker -->
+<dialog id="picker">
+  <div class="pk-head"><input id="pkSearch" placeholder="Search competencies…" autocomplete="off"><button class="primary small" id="pkDone">Done</button></div>
+  <div id="pkList"></div>
+</dialog>
+
+<!-- password prompt -->
+<dialog id="pwDlg">
+  <form method="dialog">
+    <p>CPSP password for <b id="pwUser"></b></p>
+    <input id="pwIn" type="password" autocomplete="current-password">
+    <p class="safe-note">🔒 <span>Used only to log in to CPSP. Never saved on our server or shared.</span></p>
+    <div class="row2"><button value="cancel" class="secondary">Cancel</button><button value="ok" class="primary" id="pwOk">Continue</button></div>
+  </form>
+</dialog>
+
+<dialog id="shotDlg" class="shot">
+  <div class="shot-img"><img id="shotImg" alt="The page you just photographed"><span id="shotNo" class="shot-no"></span></div>
+  <p class="shot-q">Is the page clear and the MR number readable?</p>
+  <div class="row2"><button class="secondary" id="shotRetake" type="button">↺ Retake</button><button class="secondary" id="shotNext" type="button">📷 Next page</button></div>
+  <button class="big-btn" id="shotGo" type="button"></button>
+  <button class="secondary wide-btn" id="shotPatient" type="button">✓ Save · next patient</button>
+  <button class="link-btn" id="shotClose" type="button">Close</button>
+</dialog>
+<dialog id="specDlg"><div class="tour-body"><div class="big">🩺</div><h3>Your specialty?</h3><p>So the app uses your specialty's competencies and writing style. You can change it in ⚙︎ Settings.</p>
+  <div class="spec-pick" id="specPick"></div><select id="specOther" class="gap-top"><option value="">Other specialty…</option></select></div>
+  <div class="tour-nav"><button class="secondary" id="specLater">Later</button><span></span><span></span></div></dialog>
+<dialog id="lockDlg"><div class="tour-body" id="lockBody"></div><div class="tour-nav"><button class="secondary" id="lockClose">Later</button><span></span><button class="primary" id="lockGo">Subscribe</button></div></dialog>
+<dialog id="installDlg"><div class="tour-body" id="installBody"></div><div class="tour-nav"><span></span><button class="primary" id="installClose">Got it</button></div></dialog>
+<dialog id="tour"><div class="tour-body" id="tourBody"></div><div class="tour-nav"><button class="secondary" id="tourSkip">Skip</button><span id="tourDots"></span><button class="primary" id="tourNext">Next</button></div></dialog>
+<div id="busy" hidden><div class="spinner"></div><p id="busyMsg">Working…</p><p id="busyTime" class="busy-time"></p><button class="secondary small" id="busyCancel" hidden>Cancel</button></div>
+<div id="toast" hidden></div>
+<script type="module" src="app.js?v=62"></script>
+</body>
+</html>
