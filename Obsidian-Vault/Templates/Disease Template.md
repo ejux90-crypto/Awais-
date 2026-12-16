@@ -1,36 +1,60 @@
 # {{title}}
 
 Tags: #specialty #topic
+Prerequisites: [[ ]]
 Related: [[ ]]
+Last reviewed: YYYY-MM-DD
 
-## 1. Foundation
+---
+
+## Level 1 – Foundation
+*The basic science, explained from zero.*
 - Definition:
-- Key physiology:
-- Pathophysiology (why it happens):
+- Normal physiology:
+- What goes wrong (pathophysiology):
 
-## 2. Clinical
-- Symptoms:
-- Signs:
+## Level 2 – Clinical core
+- Symptoms & signs:
 - Investigations (first-line → confirmatory):
+- First-line management:
 
-## 3. Management
-- Immediate:
-- Long-term:
-- When to refer / escalate:
+## Level 3 – Advanced
+- Guideline detail (name + year):
+- Special populations:
+- Complications:
 
-## 4. Pearls & Pitfalls
 > [!tip] High-yield
 >
 
-> [!warning] Pitfall
+> [!warning] Pitfalls
 >
 
-## 5. Expert Layer
+## Level 4 – Expert
 - Landmark trials:
 - Controversies / grey zones:
+- What experts do differently:
 
-## 6. My Questions
-*(Your questions on this topic, answered)*
+## Clinical Scenarios
+### Scenario 1 – Basic
+Case:
+> [!question]- What is the diagnosis?
+> Answer + reasoning
 
-## 7. Self-Test #flashcards
+### Scenario 2 – Intermediate
+Case:
+> [!question]- Next step?
+> Answer + reasoning
+
+### Scenario 3 – Expert
+Case:
+> [!question]- How would you manage this?
+> Answer + reasoning
+
+## My Questions
+*(Your questions on this topic, answered.)*
+
+## Self-Test #flashcards
 Question::Answer
+
+## Sources & Guideline versions
+-
