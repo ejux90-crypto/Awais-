@@ -112,7 +112,10 @@ Plus **loop diuretic** (furosemide) for congestion, at the lowest dose that keep
 
 ---
 
-## 6. Self-Test #flashcards
+## 6. My Questions
+*(Your questions on this topic will be answered here.)*
+
+## 7. Self-Test #flashcards
 
 LVEF cut-off for HFrEF::≤ 40%
 Four drug classes that reduce mortality in HFrEF::ARNI/ACEi/ARB, β-blocker, MRA, SGLT2 inhibitor

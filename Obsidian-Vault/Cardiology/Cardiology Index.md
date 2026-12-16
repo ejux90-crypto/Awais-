@@ -2,12 +2,12 @@
 
 Back to [[Home]]
 
-## Heart Failure & Cardiomyopathy
+## Topics
 - [[Heart Failure]] ✅
-- [[Cardiogenic Shock]] *(coming)*
-
-## Coming next
 - [[Acute Coronary Syndrome]] ✅
+
+## Linked but not written yet
+- [[Cardiogenic Shock]]
 - [[Atrial Fibrillation]]
 - [[Hypertension]]
 - [[Valvular Heart Disease]]

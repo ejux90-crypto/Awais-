@@ -161,7 +161,10 @@ New ST elevation at the J point in **≥ 2 contiguous leads**:
 
 ---
 
-## 7. Self-Test #flashcards
+## 7. My Questions
+*(Your questions on this topic will be answered here.)*
+
+## 8. Self-Test #flashcards
 
 STEMI ST-elevation threshold in leads other than V2–V3::≥ 1 mm in ≥ 2 contiguous leads
 Leads II, III, aVF ST elevation — territory and usual artery?::Inferior; right coronary artery (~80%)

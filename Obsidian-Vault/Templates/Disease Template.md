@@ -29,5 +29,8 @@ Related: [[ ]]
 - Landmark trials:
 - Controversies / grey zones:
 
-## 6. Self-Test #flashcards
+## 6. My Questions
+*(Your questions on this topic, answered)*
+
+## 7. Self-Test #flashcards
 Question::Answer
