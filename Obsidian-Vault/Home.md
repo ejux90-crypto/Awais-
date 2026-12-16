@@ -6,6 +6,7 @@
 - 📥 [[Inbox]] — drop topics & questions here
 - ❓ [[Questions/Q&A Log|Q&A Log]] — every question you've asked, answered and linked
 - 📈 [[Study Tracker]] — what's written and what you've revised
+- 🗺️ [[Learning Plan]] — your topics in the order we will build them
 
 ## 📚 Specialties
 - [[Cardiology/Cardiology Index|❤️ Cardiology]]

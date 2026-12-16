@@ -3,4 +3,4 @@
 Back to [[Home]]
 
 ## Topics
-*(No notes yet — send me topics or questions and they will appear here.)*
+*(Send me topics or questions and they will appear here.)*

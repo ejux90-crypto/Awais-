@@ -39,3 +39,9 @@ Every note ends with **3 clinical scenarios** of increasing difficulty (basic �
 - Short sentences, tables for comparisons, mnemonics only if genuinely helpful.
 - Link generously with `[[ ]]` to related topics.
 - Flashcards in `Question::Answer` format, 10–20 per note.
+
+## 6. Drug topics — always cover
+For any medication or drug class: **what to give · when to give · how to select · dose · what to monitor · side effects · how to escalate / de-escalate · when, how and what to switch to · interactions · special populations.**
+
+## 7. Learning order
+Sort Inbox topics into the [[Learning Plan]], foundations first, and write them in batches.

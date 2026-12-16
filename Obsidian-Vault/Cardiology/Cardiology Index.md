@@ -11,3 +11,10 @@ Back to [[Home]]
 - [[Atrial Fibrillation]]
 - [[Hypertension]]
 - [[Valvular Heart Disease]]
+
+## Queued (your list)
+- [[Cardiac Cycle & Murmurs]]
+- [[Aortic Stenosis]] · [[Aortic Regurgitation]]
+- [[Mitral Stenosis]] · [[Mitral Regurgitation]]
+- [[Right-sided Valve Disease]]
+- [[Pulmonary Hypertension]]

@@ -7,79 +7,6 @@ Claude reads this, builds proper notes, and moves each item to **Processed** wit
 
 ## Topics I want to learn
 - 
-Hep b and c management detail
-tb treatment detail
-Hcc management detail drug reaction
-Nerve blocks
-All cardiac valves - mr ms ar as tr ts pr ps etc
-Pulmonaru htn
-Antidepressant and antipsy medication
-
-I need to know what to give 
-
-When to give
-
-How to select 
-
-Make me an expert
-
-What to monitor etc
-
-Side effects
-
-How to escalate , descalate 
-
-How to switch, when to switch, what to switch to
-
-  
-
-Arterial limb ischemia detail
-
-History and evaluation, examination
-
-And Venous disease 
-
-Teach me 
-
-  
-
-Cellulitis detail 
-
-What why which bugs 
-
-Antibiotics 
-
-Escalate when and when not
-
-When surgery
-
-  
-
-Asthma 
-
-Medication to ask in detail
-
-Compliance
-
-Inhalers detail
-
-  
-
-Asthma and copd management detail
-
-I need to know everything
-
-
-Acyclovir
-
-  
-
-Isovuconazole
-
-Av malformation treatment
-
-Av malformation gamma knife
-Sciatica
 
 ## Questions I have
 - 
@@ -90,5 +17,26 @@ Sciatica
 
 ## Needs clarification
 *(Claude puts items here if it needs more detail from you)*
+- **"Hcc management detail drug reaction"** — did you mean (a) side effects of HCC drugs (sorafenib, lenvatinib, atezolizumab-bevacizumab), (b) drug-induced liver injury, or (c) serious drug reactions in general (SJS/TEN, DRESS, anaphylaxis)? Write your answer here.
+- **"Nerve blocks"** — which context: (a) regional anaesthesia for surgery/ED (e.g. fascia iliaca, femoral, digital, brachial plexus), (b) pain-clinic blocks for back pain/sciatica, or (c) local anaesthetic doses and toxicity? Write your answer here.
 
 ## Processed
+### 2026-12-16 — your list (all sorted into the [[Learning Plan]])
+| Your words | Note | Status |
+|---|---|---|
+| Asthma — medication to ask in detail, compliance, inhalers detail | [[Asthma]] · [[Inhalers – Devices, Technique & Selection]] | ✅ |
+| Asthma and copd management detail — I need to know everything | [[Asthma]] · [[COPD]] | ✅ |
+| Cellulitis detail — what why which bugs, antibiotics, escalate when and when not, when surgery | [[Cellulitis]] | ✅ |
+| All cardiac valves - mr ms ar as tr ts pr ps etc | [[Learning Plan]] Batch 2 | 🔜 |
+| Pulmonaru htn | [[Pulmonary Hypertension]] | 🔜 |
+| tb treatment detail | [[Tuberculosis Treatment]] | 🔜 |
+| Hep b and c management detail | [[Hepatitis B]] · [[Hepatitis C]] | 🔜 |
+| Acyclovir | [[Acyclovir and Antivirals]] | 🔜 |
+| Isovuconazole | [[Isavuconazole and Antifungals]] | 🔜 |
+| Hcc management detail drug reaction | [[Hepatocellular Carcinoma]] | 🔜 (see Needs clarification) |
+| Antidepressant and antipsy medication — what to give, when, how to select, make me an expert, what to monitor, side effects, escalate/de-escalate, how/when/what to switch | [[Antidepressants]] · [[Antipsychotics]] | 🔜 |
+| Arterial limb ischemia detail — history, evaluation, examination | [[Arterial Limb Ischaemia]] | 🔜 |
+| And Venous disease — teach me | [[Venous Disease]] | 🔜 |
+| Av malformation treatment, Av malformation gamma knife | [[Brain AVM]] | 🔜 |
+| Sciatica | [[Sciatica]] | 🔜 |
+| Nerve blocks | [[Nerve Blocks]] | 🔜 (see Needs clarification) |
