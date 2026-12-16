@@ -7,7 +7,7 @@ Back to [[Home]]
 - [[Cardiogenic Shock]] *(coming)*
 
 ## Coming next
-- [[Acute Coronary Syndrome]]
+- [[Acute Coronary Syndrome]] ✅
 - [[Atrial Fibrillation]]
 - [[Hypertension]]
 - [[Valvular Heart Disease]]
