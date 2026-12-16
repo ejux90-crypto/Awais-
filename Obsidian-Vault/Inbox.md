@@ -17,8 +17,7 @@ Claude reads this, builds proper notes, and moves each item to **Processed** wit
 
 ## Needs clarification
 *(Claude puts items here if it needs more detail from you)*
-- **"Hcc management detail drug reaction"** — did you mean (a) side effects of HCC drugs (sorafenib, lenvatinib, atezolizumab-bevacizumab), (b) drug-induced liver injury, or (c) serious drug reactions in general (SJS/TEN, DRESS, anaphylaxis)? Write your answer here.
-- **"Nerve blocks"** — which context: (a) regional anaesthesia for surgery/ED (e.g. fascia iliaca, femoral, digital, brachial plexus), (b) pain-clinic blocks for back pain/sciatica, or (c) local anaesthetic doses and toxicity? Write your answer here.
+- 
 
 ## Processed
 ### 2026-12-16 — your list (all sorted into the [[Learning Plan]])
@@ -33,10 +32,10 @@ Claude reads this, builds proper notes, and moves each item to **Processed** wit
 | Hep b and c management detail | [[Hepatitis B]] · [[Hepatitis C]] | 🔜 |
 | Acyclovir | [[Acyclovir and Antivirals]] | 🔜 |
 | Isovuconazole | [[Isavuconazole and Antifungals]] | 🔜 |
-| Hcc management detail drug reaction | [[Hepatocellular Carcinoma]] | 🔜 (see Needs clarification) |
+| Hcc management detail drug reaction → *you clarified: HCC drug side effects* | [[Hepatocellular Carcinoma]] | ✅ |
 | Antidepressant and antipsy medication — what to give, when, how to select, make me an expert, what to monitor, side effects, escalate/de-escalate, how/when/what to switch | [[Antidepressants]] · [[Antipsychotics]] | 🔜 |
 | Arterial limb ischemia detail — history, evaluation, examination | [[Arterial Limb Ischaemia]] | 🔜 |
 | And Venous disease — teach me | [[Venous Disease]] | 🔜 |
 | Av malformation treatment, Av malformation gamma knife | [[Brain AVM]] | 🔜 |
 | Sciatica | [[Sciatica]] | 🔜 |
-| Nerve blocks | [[Nerve Blocks]] | 🔜 (see Needs clarification) |
+| Nerve blocks → *you clarified: back pain blocks* | [[Nerve Blocks for Back Pain]] | ✅ |

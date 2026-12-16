@@ -10,3 +10,5 @@ Tick **Revised** when you have read a note and done its flashcards. See [[Learni
 | [[Asthma]] | Respiratory | 2026-12-16 | ☐ |
 | [[COPD]] | Respiratory | 2026-12-16 | ☐ |
 | [[Cellulitis]] | Infectious Diseases | 2026-12-16 | ☐ |
+| [[Hepatocellular Carcinoma]] | Gastroenterology & Hepatology | 2026-12-16 | ☐ |
+| [[Nerve Blocks for Back Pain]] | Neurology | 2026-12-16 | ☐ |

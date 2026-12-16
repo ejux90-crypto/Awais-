@@ -29,7 +29,7 @@ Back to [[Home]]
 
 ## Batch 4 – Liver cancer
 16. 🔜 [[Cirrhosis Basics]] *(foundation)*
-17. 🔜 [[Hepatocellular Carcinoma]] — staging (BCLC), treatment, drug side effects
+17. ✅ [[Hepatocellular Carcinoma]] — staging (BCLC), treatment, drug side effects *(written early, on request)*
 
 ## Batch 5 – Psychiatric medication
 18. 🔜 [[Neurotransmitters for Psychiatric Drugs]] *(foundation)*
@@ -44,7 +44,7 @@ Back to [[Home]]
 ## Batch 7 – Neuro & pain
 24. 🔜 [[Sciatica]]
 25. 🔜 [[Brain AVM]] — treatment options including gamma knife
-26. 🔜 [[Nerve Blocks]] *(waiting for clarification — see Inbox)*
+26. ✅ [[Nerve Blocks for Back Pain]] *(written early, on request)*
 
 ---
 **Tell Claude "next batch"** to continue, or reorder this list any time.
