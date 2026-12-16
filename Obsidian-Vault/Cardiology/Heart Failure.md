@@ -43,7 +43,7 @@ Ischaemic heart disease (most common) · hypertension · valvular disease · car
 1. **Natriuretic peptides** (rule-out test):
    - Non-acute: NT-proBNP < 125 pg/mL or BNP < 35 → HF unlikely.
    - Acute: NT-proBNP < 300 or BNP < 100 → HF unlikely.
-   - Raised by: age, AF, renal failure, PE, sepsis. Lowered by: **obesity**, BNP (not NT-proBNP) **rises** on sacubitril/valsartan, so use NT-proBNP to monitor.
+   - Raised by: age, AF, renal failure, PE, sepsis. Lowered by: **obesity**. Note: BNP (not NT-proBNP) **rises** on sacubitril/valsartan, so use NT-proBNP to monitor.
 2. **Echocardiography** – confirms diagnosis, measures LVEF, finds the cause.
 3. **ECG** – a completely normal ECG makes HFrEF unlikely. Look for Q waves, LBBB, AF, LVH.
 4. **Chest X-ray** – cardiomegaly, upper-lobe diversion, Kerley B lines, bat-wing oedema, effusions.
